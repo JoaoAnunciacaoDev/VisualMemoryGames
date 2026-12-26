@@ -62,11 +62,7 @@ export default function GameEditModal({ game, onSave, onRemove, onClose }: Props
     setActiveEditField((currentField) => currentField === field ? null : field);
   };
 
-  useEffect(() => {
-    if (!canReview && activeTab !== 'details') {
-      setActiveTab('details');
-    }
-  }, [activeTab, canReview]);
+  const currentTab: EditModalTab = canReview ? activeTab : 'details';
 
   const reviewsController = useGameReviews({
     userGameId: game.id,
@@ -148,8 +144,8 @@ export default function GameEditModal({ game, onSave, onRemove, onClose }: Props
             <button
               type="button"
               role="tab"
-              aria-selected={activeTab === 'details'}
-              className={`${styles.modalTabBtn} ${activeTab === 'details' ? styles.modalTabBtnActive : ''}`}
+              aria-selected={currentTab === 'details'}
+              className={`${styles.modalTabBtn} ${currentTab === 'details' ? styles.modalTabBtnActive : ''}`}
               onClick={() => setActiveTab('details')}
             >
               <SlidersHorizontal aria-hidden="true" size={15} />
@@ -158,8 +154,8 @@ export default function GameEditModal({ game, onSave, onRemove, onClose }: Props
             <button
               type="button"
               role="tab"
-              aria-selected={activeTab === 'sessions'}
-              className={`${styles.modalTabBtn} ${activeTab === 'sessions' ? styles.modalTabBtnActive : ''}`}
+              aria-selected={currentTab === 'sessions'}
+              className={`${styles.modalTabBtn} ${currentTab === 'sessions' ? styles.modalTabBtnActive : ''}`}
               onClick={() => setActiveTab('sessions')}
             >
               <BookOpen aria-hidden="true" size={15} />
@@ -171,8 +167,8 @@ export default function GameEditModal({ game, onSave, onRemove, onClose }: Props
             <button
               type="button"
               role="tab"
-              aria-selected={activeTab === 'reviews'}
-              className={`${styles.modalTabBtn} ${activeTab === 'reviews' ? styles.modalTabBtnActive : ''}`}
+              aria-selected={currentTab === 'reviews'}
+              className={`${styles.modalTabBtn} ${currentTab === 'reviews' ? styles.modalTabBtnActive : ''}`}
               onClick={() => setActiveTab('reviews')}
             >
               <Star aria-hidden="true" size={15} />
@@ -198,7 +194,7 @@ export default function GameEditModal({ game, onSave, onRemove, onClose }: Props
             />
           )}
 
-          {activeTab === 'details' && (
+          {currentTab === 'details' && (
             <>
               <GameProgressFields form={form} canReview={canReview} activeEditField={activeEditField} disabled={isBusy} onToggleEditField={toggleEditField} onStatusChange={handleStatusChange} onFieldChange={updateField} />
               <GameDateFields form={form} canReview={canReview} activeEditField={activeEditField} disabled={isBusy} onToggleEditField={toggleEditField} onFieldChange={updateField} />
@@ -216,11 +212,11 @@ export default function GameEditModal({ game, onSave, onRemove, onClose }: Props
             </>
           )}
 
-          {canReview && activeTab === 'sessions' && (
+          {canReview && currentTab === 'sessions' && (
             <GameSessionsSection controller={sessionsController} disabled={isBusy} />
           )}
 
-          {canReview && activeTab === 'reviews' && (
+          {canReview && currentTab === 'reviews' && (
             <GameReviewsSection controller={reviewsController} rating={form.rating} disabled={isBusy} />
           )}
         </div>

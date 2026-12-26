@@ -152,7 +152,7 @@ export function useGameSessions({
     }
   };
 
-  const sessions = sessionsQuery.data ?? [];
+  const sessions = useMemo(() => sessionsQuery.data ?? [], [sessionsQuery.data]);
   const totalMinutes = useMemo(
     () => sessions.reduce((sum, item) => sum + item.duration_minutes, 0),
     [sessions],

@@ -34,6 +34,7 @@ from app.limiter import limiter
 from app.models import custom_lists, game, itch_account, tierlist, user, user_game  # noqa: F401
 from app.models.sync_job import SyncJob
 from app.routers import (
+    achievements,
     admin,
     auth,
     boards,
@@ -194,6 +195,7 @@ app.include_router(auth.router)
 app.include_router(users.router)
 app.include_router(games.router)
 app.include_router(user_games.router)
+app.include_router(achievements.router)
 app.include_router(boards.router)
 app.include_router(tierlists.router)
 app.include_router(custom_lists.router)

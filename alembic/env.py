@@ -26,6 +26,7 @@ from app.models import (  # noqa
     tierlist,
     user,
     user_game,
+    user_game_achievement,
     user_game_board,
     user_game_review,
     user_game_session,

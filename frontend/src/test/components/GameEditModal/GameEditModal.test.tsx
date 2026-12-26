@@ -165,4 +165,74 @@ describe('GameEditModal', () => {
       );
     });
   });
+
+  it('deve exibir a aba Conquistas, filtrar e sugerir Platinado ao completar 100% do jogo base', async () => {
+    const user = userEvent.setup();
+    vi.mocked(api.get).mockImplementation(async (url: string) => {
+      if (url.includes('/achievements')) {
+        return {
+          data: {
+            items: [
+              {
+                id: 'ach-1',
+                user_game_id: 'ug-1',
+                external_key: 'ACH_1',
+                name: 'Final Principal',
+                description: 'Zere a campanha.',
+                icon_url: null,
+                is_unlocked: true,
+                unlocked_at: '2026-12-20T12:00:00',
+                content_scope: 'base',
+                dlc_name: null,
+                play_mode: 'singleplayer',
+                source: 'steam',
+                created_at: '2026-12-20T12:00:00',
+                updated_at: '2026-12-20T12:00:00',
+              },
+              {
+                id: 'ach-2',
+                user_game_id: 'ug-1',
+                external_key: null,
+                name: 'Chefe Co-op DLC',
+                description: 'Vença em dupla.',
+                icon_url: null,
+                is_unlocked: false,
+                unlocked_at: null,
+                content_scope: 'dlc',
+                dlc_name: 'Expansão',
+                play_mode: 'coop',
+                source: 'manual',
+                created_at: '2026-12-20T12:00:00',
+                updated_at: '2026-12-20T12:00:00',
+              },
+            ],
+            summary: {
+              total: 2,
+              unlocked: 1,
+              base_total: 1,
+              base_unlocked: 1,
+              dlc_total: 1,
+              dlc_unlocked: 0,
+            },
+            steam_appid: 1245620,
+          },
+        };
+      }
+      return { data: [] };
+    });
+
+    renderModal();
+
+    await user.click(screen.getByRole('tab', { name: /Conquistas/i }));
+
+    expect(await screen.findByText('Final Principal')).toBeInTheDocument();
+    expect(screen.getByText('Chefe Co-op DLC')).toBeInTheDocument();
+    // Como base_unlocked === base_total (1/1) e status é 'Zerado', deve sugerir Platinado
+    expect(screen.getByText(/Você completou 100% das conquistas do Jogo Base/i)).toBeInTheDocument();
+
+    // Filtrar apenas Co-op
+    await user.click(screen.getAllByRole('button', { name: 'Co-op' })[0]);
+    expect(screen.queryByText('Final Principal')).toBeNull();
+    expect(screen.getByText('Chefe Co-op DLC')).toBeInTheDocument();
+  });
 });

@@ -121,3 +121,23 @@ export interface UserGameSession {
   created_at: string;
   updated_at: string;
 }
+
+export type AchievementContentScope = 'base' | 'dlc';
+export type AchievementPlayMode = 'singleplayer' | 'coop' | 'multiplayer';
+
+export interface UserGameAchievement {
+  id: string;
+  user_game_id: string;
+  external_key: string | null;
+  name: string;
+  description: string | null;
+  icon_url: string | null;
+  is_unlocked: boolean;
+  unlocked_at: string | null;
+  content_scope: AchievementContentScope;
+  dlc_name: string | null;
+  play_mode: AchievementPlayMode;
+  source: 'steam' | 'manual';
+  created_at: string;
+  updated_at: string;
+}

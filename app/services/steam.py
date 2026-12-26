@@ -6,6 +6,7 @@ from datetime import date, datetime, timezone
 import httpx
 from fastapi import HTTPException
 
+from app.services.external_cache import build_cache_key, get_cached, set_cached
 from app.services.http_client import get_async_client, request_async
 
 logger = logging.getLogger("visualmemory.steam")
@@ -197,4 +198,137 @@ class SteamService:
                 return await fetch(get_async_client())
         except Exception as e:
             logger.warning("Erro ao buscar detalhes da loja Steam para appid %s: %s", appid, e)
+            return {}
+
+    async def search_steam_appid(self, title: str, db=None) -> int | None:
+        """Busca o Steam AppID mais provável pelo título do jogo (com cache de 7 dias)."""
+        clean_title = title.strip()
+        if not clean_title:
+            return None
+
+        cache_key = build_cache_key("steam-appid-v1", clean_title.casefold())
+        cached = get_cached("steam.appid_search", cache_key, db=db)
+        if cached is not None:
+            return int(cached) if cached else None
+
+        url = "https://store.steampowered.com/api/storesearch/"
+        try:
+            response = await request_async(
+                "GET",
+                url,
+                params={"term": clean_title, "l": "brazilian", "cc": "BR"},
+                timeout=6.0,
+            )
+            if response.status_code != 200:
+                return None
+            items = response.json().get("items") or []
+            if not items:
+                set_cached("steam.appid_search", cache_key, 0, ttl_seconds=24 * 3600, db=db)
+                return None
+
+            target_lower = clean_title.casefold()
+            exact = next(
+                (
+                    item
+                    for item in items
+                    if str(item.get("name", "")).strip().casefold() == target_lower
+                ),
+                None,
+            )
+            chosen = exact or items[0]
+            appid = int(chosen["id"]) if chosen and chosen.get("id") else None
+            set_cached(
+                "steam.appid_search",
+                cache_key,
+                appid or 0,
+                ttl_seconds=7 * 24 * 3600,
+                db=db,
+            )
+            return appid
+        except Exception as e:
+            logger.warning("Erro ao buscar AppID na Steam para '%s': %s", clean_title, e)
+            return None
+
+    async def get_game_achievement_schema(
+        self, appid: int, lang: str = "brazilian", db=None
+    ) -> list[dict]:
+        """Busca a lista completa de conquistas de um jogo na Steam (PT-BR com fallback EN)."""
+        self._check_api_key()
+        cache_key = build_cache_key("steam-ach-schema-v1", appid, lang)
+        cached = get_cached("steam.ach_schema", cache_key, db=db)
+        if cached is not None:
+            return list(cached)
+
+        async def _fetch_lang(language: str) -> list[dict]:
+            response = await request_async(
+                "GET",
+                f"{STEAM_API_URL}/ISteamUserStats/GetSchemaForGame/v2/",
+                params={"key": self.api_key, "appid": appid, "l": language},
+                timeout=8.0,
+            )
+            if response.status_code != 200:
+                return []
+            game_data = response.json().get("game") or {}
+            stats = game_data.get("availableGameStats") or {}
+            raw = stats.get("achievements") or []
+            return [
+                {
+                    "external_key": str(item["name"]),
+                    "name": str(item.get("displayName") or item["name"]).strip(),
+                    "description": (str(item.get("description") or "").strip() or None),
+                    "icon_url": item.get("icon") or item.get("icongray") or None,
+                }
+                for item in raw
+                if isinstance(item, dict) and item.get("name")
+            ]
+
+        try:
+            achievements = await _fetch_lang(lang)
+            if not achievements and lang != "english":
+                achievements = await _fetch_lang("english")
+            set_cached(
+                "steam.ach_schema",
+                cache_key,
+                achievements,
+                ttl_seconds=7 * 24 * 3600 if achievements else 3600,
+                db=db,
+            )
+            return achievements
+        except Exception as e:
+            logger.warning("Erro ao buscar schema de conquistas Steam (appid=%s): %s", appid, e)
+            return []
+
+    async def get_player_achievements_map(
+        self, steam_id: str, appid: int
+    ) -> dict[str, tuple[bool, datetime | None]]:
+        """Retorna mapa {apiname: (is_unlocked, unlocked_at)} de um jogador na Steam."""
+        self._check_api_key()
+        try:
+            response = await request_async(
+                "GET",
+                f"{STEAM_API_URL}/ISteamUserStats/GetPlayerAchievements/v0001/",
+                params={"key": self.api_key, "steamid": steam_id, "appid": appid},
+                timeout=6.0,
+            )
+            if response.status_code != 200:
+                return {}
+            data = response.json().get("playerstats") or {}
+            if not data.get("success"):
+                return {}
+            result: dict[str, tuple[bool, datetime | None]] = {}
+            for item in data.get("achievements") or []:
+                apiname = item.get("apiname")
+                if not apiname:
+                    continue
+                unlocked = item.get("achieved") == 1
+                unlock_ts = item.get("unlocktime") or 0
+                unlocked_at = (
+                    datetime.fromtimestamp(unlock_ts, tz=timezone.utc).replace(tzinfo=None)
+                    if unlocked and unlock_ts > 0
+                    else None
+                )
+                result[str(apiname)] = (unlocked, unlocked_at)
+            return result
+        except Exception as e:
+            logger.warning("Erro ao buscar conquistas do jogador Steam (appid=%s): %s", appid, e)
             return {}

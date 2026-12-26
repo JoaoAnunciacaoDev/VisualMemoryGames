@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { BookOpen, SlidersHorizontal, Star } from 'lucide-react';
+import { BookOpen, SlidersHorizontal, Star, Trophy } from 'lucide-react';
 import Button from '@/components/Shared/Button/Button';
 import ConfirmModal from '@/components/Shared/ConfirmModal/ConfirmModal';
 import Modal from '@/components/Shared/Modal/Modal';
@@ -10,6 +10,7 @@ import type { LibraryGame } from '@/types';
 import { getApiErrorMessage } from '@/utils/apiError';
 import styles from './GameEditModal.module.css';
 import CoverEditor from './CoverEditor';
+import GameAchievementsSection from './GameAchievementsSection';
 import GameDateFields from './GameDateFields';
 import GameEditHeader from './GameEditHeader';
 import GameMetadataFields from './GameMetadataFields';
@@ -17,10 +18,11 @@ import GameProgressFields from './GameProgressFields';
 import GameRatingField from './GameRatingField';
 import GameReviewsSection from './GameReviewsSection';
 import GameSessionsSection from './GameSessionsSection';
+import { useGameAchievements } from './useGameAchievements';
 import { useGameReviews } from './useGameReviews';
 import { useGameSessions } from './useGameSessions';
 
-type EditModalTab = 'details' | 'sessions' | 'reviews';
+type EditModalTab = 'details' | 'sessions' | 'achievements' | 'reviews';
 
 interface Props {
   game: LibraryGame;
@@ -79,6 +81,11 @@ export default function GameEditModal({ game, onSave, onRemove, onClose }: Props
     enabled: canReview,
   });
 
+  const achievementsController = useGameAchievements({
+    userGameId: game.id,
+    enabled: canReview && currentTab === 'achievements',
+  });
+
   useEffect(() => {
     const latest = reviewsController.latestReview;
     if (latest) {
@@ -114,7 +121,8 @@ export default function GameEditModal({ game, onSave, onRemove, onClose }: Props
     isSaving
     || isRemoving
     || reviewsController.isMutating
-    || sessionsController.isMutating;
+    || sessionsController.isMutating
+    || achievementsController.isMutating;
 
   return (
     <Modal open onClose={() => !isBusy && onClose()} maxWidth="720px" showCloseButton={false}>
@@ -159,6 +167,21 @@ export default function GameEditModal({ game, onSave, onRemove, onClose }: Props
               <span>Sessões</span>
               {sessionsController.sessions.length > 0 && (
                 <span className={styles.modalTabCount}>{sessionsController.sessions.length}</span>
+              )}
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={currentTab === 'achievements'}
+              className={`${styles.modalTabBtn} ${currentTab === 'achievements' ? styles.modalTabBtnActive : ''}`}
+              onClick={() => setActiveTab('achievements')}
+            >
+              <Trophy aria-hidden="true" size={15} />
+              <span>Conquistas</span>
+              {achievementsController.summary.total > 0 && (
+                <span className={styles.modalTabCount}>
+                  {achievementsController.summary.unlocked}/{achievementsController.summary.total}
+                </span>
               )}
             </button>
             <button
@@ -211,6 +234,18 @@ export default function GameEditModal({ game, onSave, onRemove, onClose }: Props
 
           {canReview && currentTab === 'sessions' && (
             <GameSessionsSection controller={sessionsController} disabled={isBusy} />
+          )}
+
+          {canReview && currentTab === 'achievements' && (
+            <GameAchievementsSection
+              controller={achievementsController}
+              currentStatus={form.status}
+              disabled={isBusy}
+              onMarkPlatinized={() => {
+                handleStatusChange('Platinado');
+                showToast('Status atualizado para Platinado! Clique em Salvar para confirmar.', 'success');
+              }}
+            />
           )}
 
           {canReview && currentTab === 'reviews' && (

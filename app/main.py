@@ -36,6 +36,7 @@ from app.models.sync_job import SyncJob
 from app.routers import (
     admin,
     auth,
+    boards,
     custom_lists,  # noqa: F811
     epic,
     games,
@@ -193,6 +194,7 @@ app.include_router(auth.router)
 app.include_router(users.router)
 app.include_router(games.router)
 app.include_router(user_games.router)
+app.include_router(boards.router)
 app.include_router(tierlists.router)
 app.include_router(custom_lists.router)
 app.include_router(steam.router)

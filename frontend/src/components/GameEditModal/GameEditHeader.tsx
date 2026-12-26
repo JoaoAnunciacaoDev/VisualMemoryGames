@@ -1,5 +1,5 @@
 import type { Dispatch, KeyboardEvent, SetStateAction } from 'react';
-import { Pencil, Star, X } from 'lucide-react';
+import { ExternalLink, Pencil, Star, X } from 'lucide-react';
 import type { LibraryGame } from '@/types';
 import styles from './GameEditModal.module.css';
 
@@ -128,6 +128,17 @@ export default function GameEditHeader({
       </div>
 
       <div className={styles.headerActions}>
+        <a
+          href={`/board/${game.id}`}
+          target="_blank"
+          rel="noopener noreferrer"
+          className={styles.boardHeaderLink}
+          aria-label="Abrir lousa digital em nova aba"
+          title="Abrir lousa digital em nova aba"
+        >
+          <ExternalLink aria-hidden="true" size={14} />
+          <span>Lousa</span>
+        </a>
         <button
           type="button"
           className={styles.favoriteHeaderBtn}

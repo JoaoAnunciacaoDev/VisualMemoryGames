@@ -16,6 +16,7 @@ import { Route as LoginRouteImport } from './routes/login'
 import { Route as PatchNotesRouteImport } from './routes/patch-notes'
 import { Route as RecommendationsRouteImport } from './routes/recommendations'
 import { Route as SocialRouteImport } from './routes/social'
+import { Route as BoardUserGameIdRouteImport } from './routes/board.$userGameId'
 import { Route as ProfileIndexRouteImport } from './routes/profile.index'
 import { Route as ProfileUserIdRouteImport } from './routes/profile.$userId'
 import { Route as TierlistsIndexRouteImport } from './routes/tierlists.index'
@@ -57,6 +58,11 @@ const SocialRoute = SocialRouteImport.update({
   path: '/social',
   getParentRoute: () => rootRouteImport,
 } as any)
+const BoardUserGameIdRoute = BoardUserGameIdRouteImport.update({
+  id: '/board/$userGameId',
+  path: '/board/$userGameId',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ProfileIndexRoute = ProfileIndexRouteImport.update({
   id: '/profile/',
   path: '/profile/',
@@ -92,6 +98,7 @@ export interface FileRoutesByFullPath {
   '/patch-notes': typeof PatchNotesRoute
   '/recommendations': typeof RecommendationsRoute
   '/social': typeof SocialRoute
+  '/board/$userGameId': typeof BoardUserGameIdRoute
   '/profile/$userId': typeof ProfileUserIdRoute
   '/tierlists/$id': typeof TierlistsIdRoute
   '/profile/': typeof ProfileIndexRoute
@@ -106,6 +113,7 @@ export interface FileRoutesByTo {
   '/patch-notes': typeof PatchNotesRoute
   '/recommendations': typeof RecommendationsRoute
   '/social': typeof SocialRoute
+  '/board/$userGameId': typeof BoardUserGameIdRoute
   '/profile/$userId': typeof ProfileUserIdRoute
   '/tierlists/$id': typeof TierlistsIdRoute
   '/profile': typeof ProfileIndexRoute
@@ -121,6 +129,7 @@ export interface FileRoutesById {
   '/patch-notes': typeof PatchNotesRoute
   '/recommendations': typeof RecommendationsRoute
   '/social': typeof SocialRoute
+  '/board/$userGameId': typeof BoardUserGameIdRoute
   '/profile/$userId': typeof ProfileUserIdRoute
   '/tierlists/$id': typeof TierlistsIdRoute
   '/profile/': typeof ProfileIndexRoute
@@ -137,6 +146,7 @@ export interface FileRouteTypes {
     | '/patch-notes'
     | '/recommendations'
     | '/social'
+    | '/board/$userGameId'
     | '/profile/$userId'
     | '/tierlists/$id'
     | '/profile/'
@@ -151,6 +161,7 @@ export interface FileRouteTypes {
     | '/patch-notes'
     | '/recommendations'
     | '/social'
+    | '/board/$userGameId'
     | '/profile/$userId'
     | '/tierlists/$id'
     | '/profile'
@@ -165,6 +176,7 @@ export interface FileRouteTypes {
     | '/patch-notes'
     | '/recommendations'
     | '/social'
+    | '/board/$userGameId'
     | '/profile/$userId'
     | '/tierlists/$id'
     | '/profile/'
@@ -180,6 +192,7 @@ export interface RootRouteChildren {
   PatchNotesRoute: typeof PatchNotesRoute
   RecommendationsRoute: typeof RecommendationsRoute
   SocialRoute: typeof SocialRoute
+  BoardUserGameIdRoute: typeof BoardUserGameIdRoute
   ProfileUserIdRoute: typeof ProfileUserIdRoute
   TierlistsIdRoute: typeof TierlistsIdRoute
   ProfileIndexRoute: typeof ProfileIndexRoute
@@ -238,6 +251,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SocialRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/board/$userGameId': {
+      id: '/board/$userGameId'
+      path: '/board/$userGameId'
+      fullPath: '/board/$userGameId'
+      preLoaderRoute: typeof BoardUserGameIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/profile/': {
       id: '/profile/'
       path: '/profile'
@@ -284,6 +304,7 @@ const rootRouteChildren: RootRouteChildren = {
   PatchNotesRoute: PatchNotesRoute,
   RecommendationsRoute: RecommendationsRoute,
   SocialRoute: SocialRoute,
+  BoardUserGameIdRoute: BoardUserGameIdRoute,
   ProfileUserIdRoute: ProfileUserIdRoute,
   TierlistsIdRoute: TierlistsIdRoute,
   ProfileIndexRoute: ProfileIndexRoute,

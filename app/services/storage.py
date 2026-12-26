@@ -16,6 +16,7 @@ from starlette.concurrency import run_in_threadpool
 logger = logging.getLogger("visualmemory.storage")
 
 UPLOAD_DIR = Path("uploads/covers")
+UPLOADS_ROOT = Path("uploads")
 MAX_FILE_SIZE = 5 * 1024 * 1024
 MAX_IMAGE_WIDTH = 6000
 MAX_IMAGE_HEIGHT = 6000
@@ -158,32 +159,45 @@ def _public_url(config: StorageConfig, object_key: str) -> str:
     return f"https://{config.bucket}.s3.{config.region}.amazonaws.com/{object_key}"
 
 
-def _managed_s3_prefixes(config: StorageConfig) -> tuple[str, ...]:
+def _managed_s3_prefixes(config: StorageConfig, folder: str = "covers") -> tuple[str, ...]:
     prefixes = []
     if config.public_base_url:
-        prefixes.append(f"{config.public_base_url}/covers/")
+        prefixes.append(f"{config.public_base_url}/{folder}/")
     if config.endpoint_url:
         if "supabase.co" in config.endpoint_url:
             base_url = config.endpoint_url.replace("/s3", "/object/public")
-            prefixes.append(f"{base_url}/{config.bucket}/covers/")
+            prefixes.append(f"{base_url}/{config.bucket}/{folder}/")
         else:
-            prefixes.append(f"{config.endpoint_url}/{config.bucket}/covers/")
-    prefixes.append(f"https://{config.bucket}.s3.{config.region}.amazonaws.com/covers/")
+            prefixes.append(f"{config.endpoint_url}/{config.bucket}/{folder}/")
+    prefixes.append(f"https://{config.bucket}.s3.{config.region}.amazonaws.com/{folder}/")
     return tuple(prefixes)
+
+
+def _sanitize_relative_key(folder: str, relative_path: str) -> str | None:
+    parts = [
+        part
+        for part in relative_path.strip("/").split("/")
+        if part and part not in {".", ".."}
+    ]
+    if not parts:
+        return None
+    if folder == "covers" and len(parts) != 1:
+        parts = [parts[-1]]
+    return f"{folder}/{'/'.join(parts)}"
 
 
 def _managed_object_key(file_url: str, config: StorageConfig) -> str | None:
     if config.provider == "local":
-        prefix = "/uploads/covers/"
-        if file_url.startswith(prefix):
-            filename = Path(file_url.removeprefix(prefix)).name
-            return f"covers/{filename}" if filename else None
+        for folder in ("covers", "boards"):
+            prefix = f"/uploads/{folder}/"
+            if file_url.startswith(prefix):
+                return _sanitize_relative_key(folder, file_url.removeprefix(prefix))
         return None
 
-    for prefix in _managed_s3_prefixes(config):
-        if file_url.startswith(prefix):
-            filename = Path(urlsplit(file_url).path).name
-            return f"covers/{filename}" if filename else None
+    for folder in ("covers", "boards"):
+        for prefix in _managed_s3_prefixes(config, folder=folder):
+            if file_url.startswith(prefix):
+                return _sanitize_relative_key(folder, file_url.removeprefix(prefix))
     return None
 
 
@@ -224,6 +238,48 @@ async def save_upload_file(upload_file: UploadFile) -> str:
     return f"/uploads/{object_key}"
 
 
+async def save_board_image(
+    upload_file: UploadFile,
+    *,
+    user_game_id: str,
+    max_remaining_bytes: int,
+) -> tuple[str, int, str]:
+    """Valida uma imagem de lousa contra a cota restante e salva no storage."""
+    config = _load_storage_config()
+    image = await _read_and_validate_upload(upload_file)
+    size_bytes = len(image.content)
+    if size_bytes > max_remaining_bytes:
+        raise HTTPException(
+            status_code=413,
+            detail="A imagem excede o limite total de armazenamento desta lousa.",
+        )
+
+    safe_game_id = "".join(ch for ch in str(user_game_id) if ch.isalnum() or ch in {"-", "_"})
+    filename = f"{uuid.uuid4()}{image.extension}"
+    object_key = f"boards/{safe_game_id}/{filename}"
+
+    if config.provider == "s3":
+        client = _get_s3_client(config)
+        await run_in_threadpool(
+            client.upload_fileobj,
+            io.BytesIO(image.content),
+            config.bucket,
+            object_key,
+            ExtraArgs={"ContentType": image.content_type},
+        )
+        return _public_url(config, object_key), size_bytes, image.content_type
+
+    target_dir = UPLOADS_ROOT / "boards" / safe_game_id
+    target_dir.mkdir(parents=True, exist_ok=True)
+    file_path = target_dir / filename
+    try:
+        await run_in_threadpool(file_path.write_bytes, image.content)
+    except Exception:
+        file_path.unlink(missing_ok=True)
+        raise
+    return f"/uploads/{object_key}", size_bytes, image.content_type
+
+
 def delete_stored_file(file_url: str | None) -> bool:
     """Remove apenas arquivos reconhecidos como pertencentes ao storage da aplicação."""
     if not file_url:
@@ -238,7 +294,11 @@ def delete_stored_file(file_url: str | None) -> bool:
         if config.provider == "s3":
             _get_s3_client(config).delete_object(Bucket=config.bucket, Key=object_key)
         else:
-            file_path = UPLOAD_DIR / Path(object_key).name
+            file_path = (
+                UPLOAD_DIR / Path(object_key).name
+                if object_key.startswith("covers/")
+                else UPLOADS_ROOT / object_key
+            )
             file_path.unlink(missing_ok=True)
         return True
     except Exception:

@@ -12,6 +12,7 @@ from app.database import Base
 if TYPE_CHECKING:
     from app.models.game import Game
     from app.models.user import User
+    from app.models.user_game_board import UserGameBoard
     from app.models.user_game_review import UserGameReview
     from app.models.user_game_session import UserGameSession
 
@@ -57,8 +58,15 @@ class UserGame(Base):
         cascade="all, delete-orphan",
         order_by=lambda: (desc(UserGameSession.played_on), desc(UserGameSession.created_at)),
     )
+    board: Mapped[Optional["UserGameBoard"]] = relationship(
+        "UserGameBoard",
+        back_populates="user_game",
+        cascade="all, delete-orphan",
+        uselist=False,
+    )
 
 
 # Import relationship target models to register with SQLAlchemy mapper registry
+from app.models.user_game_board import UserGameBoard  # noqa: E402, F401
 from app.models.user_game_review import UserGameReview  # noqa: E402, F401
 from app.models.user_game_session import UserGameSession  # noqa: E402, F401

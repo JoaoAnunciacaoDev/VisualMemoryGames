@@ -112,7 +112,7 @@ export default function GameSessionsSection({ controller, disabled }: Props) {
           className={`${styles.reviewTextarea} scrollbar-visualmemory`}
           value={controller.notes}
           onChange={(event) => controller.setNotes(event.target.value)}
-          placeholder="O que você fez nesta sessão? O que chamou atenção, como se sentiu ou o que quer lembrar para a próxima vez... (suporta Markdown)"
+          placeholder="O que você fez nesta sessão? O que chamou atenção, como se sentiu ou o que quer lembrar para a próxima vez..."
           rows={4}
           disabled={disabled}
         />

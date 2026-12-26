@@ -91,6 +91,8 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
+  border: none;
+  display: block;
 }
 
 .cardContent {
@@ -215,4 +217,14 @@
 .closeButton:hover {
   background: rgba(222, 29, 106, 0.15);
   border-color: rgba(222, 29, 106, 0.35);
+}
+
+@media (max-width: 720px) {
+  .card.expanded {
+    flex: 0 0 min(92vw, 650px);
+  }
+
+  .card.expanded .mediaContainer {
+    height: 220px;
+  }
 }

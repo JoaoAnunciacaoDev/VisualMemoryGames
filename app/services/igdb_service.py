@@ -3,6 +3,7 @@ import math
 import os
 import time
 from typing import TYPE_CHECKING, Dict, List, Optional
+from urllib.parse import urlsplit
 
 from app.services.external_cache import build_cache_key, get_cached, set_cached
 from app.services.http_client import request_sync
@@ -350,10 +351,287 @@ def get_games_by_genres_igdb(genres: List[str], page_size: int = 15) -> List[Dic
         return []
 
 
-def get_game_details_igdb(external_id: int) -> Dict:
-    """Busca os detalhes expandidos de um jogo (sinopse, nota, vídeos, lojas) no IGDB."""
-    cache_key = build_cache_key(external_id)
-    cached = get_cached("igdb.details", cache_key)
+_STORE_DOMAIN_RULES: tuple[tuple[str, str], ...] = (
+    ("store.steampowered.com", "Steam"),
+    ("steampowered.com", "Steam"),
+    ("gog.com", "GOG"),
+    ("store.epicgames.com", "Epic Games"),
+    ("epicgames.com", "Epic Games"),
+    ("store.playstation.com", "PlayStation Store"),
+    ("playstation.com", "PlayStation"),
+    ("xbox.com", "Xbox"),
+    ("nintendo.com", "Nintendo eShop"),
+    ("itch.io", "Itch.io"),
+    ("apps.apple.com", "App Store"),
+    ("play.google.com", "Google Play"),
+)
+
+_IGNORED_DOMAINS: tuple[str, ...] = (
+    "twitter.com",
+    "x.com",
+    "facebook.com",
+    "instagram.com",
+    "reddit.com",
+    "twitch.tv",
+    "youtube.com",
+    "youtu.be",
+    "discord.gg",
+    "discord.com",
+    "wikipedia.org",
+    "fandom.com",
+    "wikia.com",
+    "tiktok.com",
+    "bsky.app",
+)
+
+_STORE_CATEGORY_LABELS: Dict[int, str] = {
+    1: "Site Oficial",
+    10: "App Store",
+    11: "App Store",
+    12: "Google Play",
+    13: "Steam",
+    15: "Itch.io",
+    16: "Epic Games",
+    17: "GOG",
+}
+
+
+def _classify_igdb_website(url: str, category: Optional[int]) -> Optional[str]:
+    """Classifica um website do IGDB em loja real ou Site Oficial, ignorando redes sociais."""
+    host = urlsplit(url).netloc.lower()
+    if any(ignored in host for ignored in _IGNORED_DOMAINS):
+        return None
+    for domain, label in _STORE_DOMAIN_RULES:
+        if domain in host:
+            return label
+    if category in _STORE_CATEGORY_LABELS:
+        return _STORE_CATEGORY_LABELS[category]
+    return None
+
+
+def _pick_best_youtube_video_id(videos: object) -> Optional[str]:
+    if not isinstance(videos, list):
+        return None
+    fallback_id: Optional[str] = None
+    for video in videos:
+        if not isinstance(video, dict):
+            continue
+        video_id = video.get("video_id")
+        if not isinstance(video_id, str) or not video_id.strip():
+            continue
+        clean_id = video_id.strip()
+        if fallback_id is None:
+            fallback_id = clean_id
+        name = str(video.get("name") or "").casefold()
+        if "trailer" in name:
+            return clean_id
+    return fallback_id
+
+
+def _bayesian_rank_key(item: Dict) -> tuple[float, float]:
+    count = float(item.get("total_rating_count") or item.get("rating_count") or 0)
+    if not count:
+        return (0.0, 0.0)
+    score = float(item.get("total_rating") or item.get("rating") or 0)
+    weighted = ((score * count) + (70.0 * 50.0)) / (count + 50.0) + min(5.0, math.log10(count + 1))
+    return (weighted, count)
+
+
+def _format_igdb_game_item(item: Dict) -> Dict:
+    from datetime import datetime, timezone
+
+    release_date = item.get("first_release_date")
+    release_year = (
+        datetime.fromtimestamp(release_date, tz=timezone.utc).year if release_date else None
+    )
+    cover_raw = item.get("cover", {}).get("url") if isinstance(item.get("cover"), dict) else None
+    platforms = (
+        [p.get("name") for p in item["platforms"] if isinstance(p, dict) and p.get("name")]
+        if isinstance(item.get("platforms"), list)
+        else []
+    )
+    genres = (
+        [g.get("name") for g in item["genres"] if isinstance(g, dict) and g.get("name")]
+        if isinstance(item.get("genres"), list)
+        else []
+    )
+    raw_rating = item.get("total_rating") or item.get("rating")
+    rating = round(float(raw_rating) / 10.0, 1) if raw_rating else None
+    return {
+        "external_id": item["id"],
+        "title": item["name"],
+        "cover_url": _format_cover_url(cover_raw),
+        "igdb_url": item.get("url"),
+        "release_year": release_year,
+        "platforms": platforms,
+        "genres": genres,
+        "rating": rating,
+        "source": "igdb",
+    }
+
+
+def fetch_igdb_multiquery(queries: List[str]) -> Dict[str, List[Dict]]:
+    """Executa múltiplas consultas IGDB em uma única requisição HTTP (/v4/multiquery)."""
+    if not queries:
+        return {}
+    token = get_igdb_access_token()
+    if not token or not TWITCH_CLIENT_ID:
+        return {}
+
+    url = "https://api.igdb.com/v4/multiquery"
+    headers = {
+        "Client-ID": TWITCH_CLIENT_ID,
+        "Authorization": f"Bearer {token}",
+    }
+    body = "\n".join(queries)
+    try:
+        response = request_sync("POST", url, headers=headers, content=body)
+        response.raise_for_status()
+        payload = response.json()
+        if not isinstance(payload, list):
+            return {}
+        return {
+            str(entry["name"]): list(entry.get("result") or [])
+            for entry in payload
+            if isinstance(entry, dict) and "name" in entry
+        }
+    except Exception as e:
+        logger.error(f"Erro no multiquery do IGDB: {e}")
+        return {}
+
+
+def resolve_igdb_similar_game_ids(
+    anchors: List[Dict],
+    db: Optional["Session"] = None,
+) -> Dict[str, List[int]]:
+    """Resolve os IDs de similar_games no IGDB para vários jogos-âncora em 1 chamada."""
+    resolved: Dict[str, List[int]] = {}
+    pending_queries: List[str] = []
+    pending_meta: Dict[str, tuple[str, str]] = {}
+
+    for anchor in anchors:
+        cat_id = str(anchor["cat_id"])
+        igdb_id = anchor.get("igdb_id")
+        title = str(anchor.get("title") or "").strip()
+        cache_key = build_cache_key("similar-v1", igdb_id or title.casefold())
+        cached = get_cached("igdb.similar_ids", cache_key, db=db)
+        if cached is not None:
+            resolved[cat_id] = [int(x) for x in cached]
+            continue
+
+        query_name = f"sim_{cat_id}"
+        if igdb_id:
+            pending_queries.append(
+                f'query games "{query_name}" {{ '
+                f"fields similar_games; where id = {int(igdb_id)}; limit 1; }};"
+            )
+            pending_meta[query_name] = (cat_id, cache_key)
+        elif title:
+            sanitized = title.replace('"', '\\"')
+            pending_queries.append(
+                f'query games "{query_name}" {{ '
+                f'fields name, similar_games; '
+                f'where name ~ "{sanitized}" & similar_games != null; '
+                f"sort total_rating_count desc; limit 1; }};"
+            )
+            pending_meta[query_name] = (cat_id, cache_key)
+
+    if pending_queries:
+        results = fetch_igdb_multiquery(pending_queries)
+        for query_name, (cat_id, cache_key) in pending_meta.items():
+            items = results.get(query_name) or []
+            raw_ids = items[0].get("similar_games") if items else []
+            similar_ids = [int(x) for x in (raw_ids or []) if isinstance(x, int)][:25]
+            resolved[cat_id] = similar_ids
+            set_cached(
+                "igdb.similar_ids",
+                cache_key,
+                similar_ids,
+                ttl_seconds=7 * 24 * 3600 if similar_ids else 6 * 3600,
+                db=db,
+            )
+
+    return resolved
+
+
+def fetch_igdb_recommendation_pools(
+    similar_ids_by_cat: Dict[str, List[int]],
+    favorite_genres: List[str],
+    *,
+    page_size: int = 20,
+    db: Optional["Session"] = None,
+) -> Dict[str, List[Dict]]:
+    """Busca todos os candidatos de recomendação (similares + gêneros) em 1 multiquery."""
+    fields = (
+        "fields name, url, cover.url, first_release_date, platforms.name, genres.name, "
+        "rating, rating_count, total_rating, total_rating_count, themes;"
+    )
+    queries: List[str] = []
+    pools: Dict[str, List[Dict]] = {}
+
+    for cat_id, ids in similar_ids_by_cat.items():
+        if not ids:
+            continue
+        id_list = ",".join(str(i) for i in ids[:25])
+        queries.append(
+            f'query games "pool_{cat_id}" {{ '
+            f"{fields} "
+            f"where id = ({id_list}) & cover != null & themes != (42); "
+            f"limit 25; }};"
+        )
+
+    genre_ids = _resolve_igdb_genre_ids(favorite_genres)
+    if genre_ids:
+        genre_cache_key = build_cache_key("genres-pool-v2", sorted(genre_ids), page_size)
+        cached_genres = get_cached("igdb.genres", genre_cache_key, db=db)
+        if cached_genres is not None:
+            pools["genres"] = [{**item, "source": "igdb"} for item in cached_genres]
+        else:
+            genre_filter = ",".join(str(g) for g in genre_ids)
+            candidate_limit = min(80, max(page_size * 3, 30))
+            queries.append(
+                f'query games "pool_genres" {{ '
+                f"{fields} "
+                f"where genres = ({genre_filter}) & total_rating != null & "
+                f"total_rating_count >= 10 & cover != null & themes != (42) & "
+                f"(game_type = 0 | game_type = 8 | game_type = 9 | game_type = 10 | "
+                f"game_type = 11 | game_type = null); "
+                f"sort total_rating_count desc; "
+                f"limit {candidate_limit}; }};"
+            )
+
+    if not queries:
+        return pools
+
+    raw_results = fetch_igdb_multiquery(queries)
+    for query_name, items in raw_results.items():
+        if not query_name.startswith("pool_"):
+            continue
+        cat_id = query_name.removeprefix("pool_")
+        ranked = sorted(
+            [item for item in items if not _is_nsfw_igdb(item)],
+            key=_bayesian_rank_key,
+            reverse=True,
+        )
+        formatted = [_format_igdb_game_item(item) for item in ranked[:page_size]]
+        pools[cat_id] = formatted
+        if cat_id == "genres" and genre_ids:
+            genre_cache_key = build_cache_key("genres-pool-v2", sorted(genre_ids), page_size)
+            set_cached(
+                "igdb.genres",
+                genre_cache_key,
+                formatted,
+                ttl_seconds=6 * 3600 if formatted else 300,
+                db=db,
+            )
+
+    return pools
+
+
+def get_game_details_igdb(external_id: int, db: Optional["Session"] = None) -> Dict:
+    """Busca detalhes expandidos (sinopse, nota 0-10, trailer YouTube, lojas) no IGDB."""
+    cache_key = build_cache_key("details-v2", external_id)
+    cached = get_cached("igdb.details", cache_key, db=db)
     if cached is not None:
         return cached
     token = get_igdb_access_token()
@@ -367,8 +645,8 @@ def get_game_details_igdb(external_id: int) -> Dict:
     }
 
     body = (
-        "fields name, summary, rating, genres.name, videos.video_id, "
-        "websites.url, websites.category; "
+        "fields name, url, summary, total_rating, rating, genres.name, "
+        "videos.video_id, videos.name, websites.id, websites.url, websites.category; "
         f"where id = {external_id};"
     )
 
@@ -382,23 +660,23 @@ def get_game_details_igdb(external_id: int) -> Dict:
 
         details = items[0]
 
-        # Trailer URL via YouTube ID se disponível
-        trailer_url = None
-        videos = details.get("videos") or []
-        if videos and isinstance(videos, list):
-            first_video = videos[0]
-            if isinstance(first_video, dict) and first_video.get("video_id"):
-                trailer_url = f"https://www.youtube.com/watch?v={first_video['video_id']}"
+        youtube_id = _pick_best_youtube_video_id(details.get("videos"))
+        trailer_url = f"https://www.youtube.com/watch?v={youtube_id}" if youtube_id else None
 
-        # Lojas (websites)
+        # Filtra apenas lojas reais e Site Oficial, evitando duplicar a mesma loja
         stores = []
+        seen_store_names: set[str] = set()
         websites = details.get("websites") or []
         if isinstance(websites, list):
             for w in websites:
-                if isinstance(w, dict) and w.get("url"):
-                    stores.append(
-                        {"id": w.get("id", 0), "name": "Loja / Site Oficial", "url": w["url"]}
-                    )
+                if not isinstance(w, dict) or not w.get("url"):
+                    continue
+                site_url = str(w["url"]).strip()
+                label = _classify_igdb_website(site_url, w.get("category"))
+                if not label or label in seen_store_names:
+                    continue
+                seen_store_names.add(label)
+                stores.append({"id": w.get("id", len(stores) + 1), "name": label, "url": site_url})
 
         genres = []
         if isinstance(details.get("genres"), list):
@@ -406,18 +684,19 @@ def get_game_details_igdb(external_id: int) -> Dict:
                 g.get("name") for g in details["genres"] if isinstance(g, dict) and g.get("name")
             ]
 
-        rating = details.get("rating")
-        if rating:
-            rating = round(rating / 20.0, 1)  # Converte de 0-100 para 0-5.0 estilo RAWG
+        raw_rating = details.get("total_rating") or details.get("rating")
+        rating = round(float(raw_rating) / 10.0, 1) if raw_rating else None
 
         result = {
             "synopsis": details.get("summary"),
             "rating": rating,
+            "igdb_url": details.get("url"),
+            "trailer_youtube_id": youtube_id,
             "trailer_url": trailer_url,
             "genres": genres,
             "stores": stores,
         }
-        set_cached("igdb.details", cache_key, result, ttl_seconds=24 * 3600)
+        set_cached("igdb.details", cache_key, result, ttl_seconds=24 * 3600, db=db)
         return result
     except Exception as e:
         logger.error(f"Erro ao buscar detalhes no IGDB: {e}")

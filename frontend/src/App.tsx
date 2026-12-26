@@ -18,6 +18,7 @@ function App() {
             && (
               (query.queryKey[0] === 'library' && query.queryKey[2] === 'pages')
               || (query.queryKey[0] === 'social' && query.queryKey[1] === 'weekly-releases')
+              || (query.queryKey[0] === 'recommendations' && query.queryKey[1] === 'me')
             )
           ),
         },

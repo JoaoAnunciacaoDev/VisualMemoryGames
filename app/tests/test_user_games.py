@@ -318,3 +318,87 @@ def test_complete_exact_local_search_skips_external_api(client, db_session):
     assert response.json()[0]["title"] == "Already Cached"
     assert response.json()[0]["source"] == "catalog"
     search_igdb.assert_not_called()
+
+
+def test_add_catalog_game_to_library_single_request(client, auth_headers):
+    """Testa o endpoint unificado /user-games/from-catalog."""
+    response = client.post("/user-games/from-catalog", json=MOCK_GAME, headers=auth_headers)
+    assert response.status_code == 201
+    data = response.json()
+    assert data["title"] == MOCK_GAME["title"]
+    assert data["external_id"] == MOCK_GAME["external_id"]
+    assert data["status"] == "Na biblioteca"
+    assert data["platforms"] == MOCK_GAME["platforms"]
+    assert data["genres"] == MOCK_GAME["genres"]
+
+    # Tentar adicionar novamente retorna 400
+    duplicate = client.post("/user-games/from-catalog", json=MOCK_GAME, headers=auth_headers)
+    assert duplicate.status_code == 400
+
+
+def test_user_game_sessions_flow(client, auth_headers, second_user_headers, setup_game):
+    """Testa CRUD de sessões, privacidade e sincronização de horas jogadas."""
+    ug_response = client.post("/user-games/", json={"game_id": setup_game}, headers=auth_headers)
+    ug_id = ug_response.json()["id"]
+
+    # Bloqueia sessão enquanto estiver em "Na biblioteca"
+    blocked = client.post(
+        f"/user-games/{ug_id}/sessions",
+        json={"played_on": "2026-12-26", "duration_minutes": 90},
+        headers=auth_headers,
+    )
+    assert blocked.status_code == 400
+
+    # Muda status para Jogando com 10h iniciais
+    client.put(
+        f"/user-games/{ug_id}",
+        json={"status": "Jogando", "hours_played": 10.0},
+        headers=auth_headers,
+    )
+
+    # 1. Cria sessão sincronizada (90 min = +1.5h -> 11.5h)
+    created = client.post(
+        f"/user-games/{ug_id}/sessions",
+        json={
+            "played_on": "2026-12-26",
+            "duration_minutes": 90,
+            "notes": "Derrotei o chefe da área inicial.",
+            "sync_to_total": True,
+        },
+        headers=auth_headers,
+    )
+    assert created.status_code == 201
+    s1 = created.json()
+    assert s1["duration_minutes"] == 90
+    assert s1["synced_to_total"] is True
+    assert s1["updated_hours_played"] == 11.5
+
+    # 2. Outro usuário não pode ver sessões privadas
+    forbidden = client.get(f"/user-games/{ug_id}/sessions", headers=second_user_headers)
+    assert forbidden.status_code in (403, 404)
+
+    # 3. Atualiza duração da sessão para 120 min (+0.5h -> 12.0h)
+    updated = client.put(
+        f"/user-games/{ug_id}/sessions/{s1['id']}",
+        json={
+            "duration_minutes": 120,
+            "notes": "Explorei a caverna também.",
+        },
+        headers=auth_headers,
+    )
+    assert updated.status_code == 200
+    assert updated.json()["duration_minutes"] == 120
+    assert updated.json()["updated_hours_played"] == 12.0
+
+    # 4. Lista sessões
+    listed = client.get(f"/user-games/{ug_id}/sessions", headers=auth_headers)
+    assert listed.status_code == 200
+    assert len(listed.json()) == 1
+    assert listed.json()[0]["id"] == s1["id"]
+
+    # 5. Exclui sessão e reverte as 2h sincronizadas (-> 10.0h)
+    deleted = client.delete(f"/user-games/{ug_id}/sessions/{s1['id']}", headers=auth_headers)
+    assert deleted.status_code == 200
+    assert deleted.json()["updated_hours_played"] == 10.0
+
+

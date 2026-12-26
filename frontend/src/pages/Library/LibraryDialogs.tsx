@@ -22,6 +22,7 @@ export default function LibraryDialogs({ controller }: { controller: Controller 
           platforms: searchGame.platforms, genres: searchGame.genres,
         } : null}
         isAdded={controller.isGameInLibrary(searchGame)}
+        isAdding={controller.gameSearch.isGameAdding(searchGame)}
         onClose={() => controller.setSelectedSearchGame(null)}
         onAdd={() => searchGame && controller.addGame(searchGame)}
         onRemove={() => searchGame && controller.removeConfirm.open(searchGame)}

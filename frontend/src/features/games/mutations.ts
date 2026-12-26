@@ -1,6 +1,6 @@
 import api from '@/services/api';
 import { fetchAllPages } from '@/services/pagination';
-import type { GameResult } from '@/types';
+import type { GameResult, LibraryGame } from '@/types';
 
 interface GameRecordSummary {
   id: string;
@@ -41,9 +41,9 @@ export async function ensureGameRecord(game: GameRecordInput): Promise<string> {
   }
 }
 
-export async function addGameToLibrary(game: GameResult): Promise<void> {
-  const gameId = await ensureGameRecord(game);
-  await api.post('/user-games/', { game_id: gameId });
+export async function addGameToLibrary(game: GameResult): Promise<LibraryGame> {
+  const response = await api.post<LibraryGame>('/user-games/from-catalog', game);
+  return response.data;
 }
 
 export async function addManualGameToLibrary(formData: FormData) {

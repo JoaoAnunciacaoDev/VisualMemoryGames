@@ -7,12 +7,13 @@ import { CalendarDays, Gamepad2, Monitor } from 'lucide-react';
 interface Props {
   game: GameDisplay | null;
   isAdded?: boolean;
+  isAdding?: boolean;
   onClose: () => void;
   onAdd?: () => void;
   onRemove?: () => void;
 }
 
-export default function GameModal({ game, isAdded, onClose, onAdd, onRemove }: Props) {
+export default function GameModal({ game, isAdded, isAdding = false, onClose, onAdd, onRemove }: Props) {
   if (!game) return null;
 
   return (
@@ -38,8 +39,8 @@ export default function GameModal({ game, isAdded, onClose, onAdd, onRemove }: P
               Remover da Biblioteca
             </Button>
           ) : onAdd ? (
-            <Button variant="primary" fullWidth onClick={onAdd}>
-              Adicionar à Biblioteca
+            <Button variant="primary" fullWidth onClick={onAdd} disabled={isAdding}>
+              {isAdding ? 'Adicionando...' : 'Adicionar à Biblioteca'}
             </Button>
           ) : null}
         </div>

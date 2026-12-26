@@ -138,11 +138,26 @@ describe('useGameSearch', () => {
     expect(result.current.hasSearched).toBe(false);
   });
 
-  it('addGameToLibrary deve criar o jogo e adicionar à biblioteca', async () => {
-    const mockGameId = 'game-id-123';
-    vi.mocked(api.post)
-      .mockResolvedValueOnce({ data: { id: mockGameId } })
-      .mockResolvedValueOnce({ data: undefined });
+  it('addGameToLibrary deve adicionar o jogo em uma única chamada ao endpoint unificado', async () => {
+    const createdLibraryGame = {
+      id: 'ug-123',
+      user_id: 'user-1',
+      game_id: 'game-id-123',
+      ...mockGame,
+      rating: null,
+      status: 'Na biblioteca',
+      started_at: null,
+      finished_at: null,
+      acquired_at: null,
+      platinum_at: null,
+      hours_played: null,
+      store: null,
+      custom_cover_url: null,
+      favorite: false,
+      notes: null,
+      is_manual: false,
+    };
+    vi.mocked(api.post).mockResolvedValueOnce({ data: createdLibraryGame });
 
     const { result } = renderGameSearch();
 
@@ -150,7 +165,8 @@ describe('useGameSearch', () => {
       await result.current.addGameToLibrary(mockGame);
     });
 
-    expect(api.post).toHaveBeenNthCalledWith(1, '/games/', {
+    expect(api.post).toHaveBeenCalledTimes(1);
+    expect(api.post).toHaveBeenCalledWith('/user-games/from-catalog', {
       external_id: mockGame.external_id,
       title: mockGame.title,
       cover_url: mockGame.cover_url,
@@ -158,27 +174,8 @@ describe('useGameSearch', () => {
       platforms: mockGame.platforms,
       genres: mockGame.genres,
     });
-    expect(api.post).toHaveBeenNthCalledWith(2, '/user-games/', { game_id: mockGameId });
     expect(result.current.isAdding).toBe(false);
-  });
-
-  it('addGameToLibrary deve reutilizar jogo existente em caso de 400', async () => {
-    const mockGameId = 'existing-game-id';
-    vi.mocked(api.post)
-      .mockRejectedValueOnce({ response: { status: 400 } });
-    vi.mocked(api.get)
-      .mockResolvedValueOnce({ data: [{ external_id: mockGame.external_id, id: mockGameId, title: mockGame.title }] });
-    vi.mocked(api.post)
-      .mockResolvedValueOnce({ data: undefined });
-
-    const { result } = renderGameSearch();
-
-    await act(async () => {
-      await result.current.addGameToLibrary(mockGame);
-    });
-
-    expect(api.get).toHaveBeenCalledWith('/games/');
-    expect(api.post).toHaveBeenCalledWith('/user-games/', { game_id: mockGameId });
+    expect(result.current.isGameAdding(mockGame)).toBe(false);
   });
 
   it('addGameToLibrary deve propagar erro desconhecido', async () => {

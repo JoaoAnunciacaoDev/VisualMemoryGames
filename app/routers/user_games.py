@@ -12,7 +12,9 @@ from app.models.game import Game
 from app.models.user import User
 from app.models.user_game import UserGame
 from app.models.user_game_review import UserGameReview
+from app.models.user_game_session import UserGameSession
 from app.schemas.game import (
+    GameCreate,
     LibraryGameResponse,
     UserGameBase,
     UserGameCreate,
@@ -24,8 +26,14 @@ from app.schemas.user_game_review import (
     UserGameReviewResponse,
     UserGameReviewUpdate,
 )
+from app.schemas.user_game_session import (
+    UserGameSessionCreate,
+    UserGameSessionResponse,
+    UserGameSessionUpdate,
+)
 from app.security import get_current_user
 from app.services.custom_list_service import get_or_create_favorites_list, sync_auto_list
+from app.services.game_identity import resolve_or_create_catalog_game
 from app.services.library_service import remove_from_library
 from app.services.storage import (
     MAX_FILE_SIZE,
@@ -36,6 +44,32 @@ from app.services.storage import (
 from app.utils import safe_load_json_list
 
 router = APIRouter(prefix="/user-games", tags=["User Games"])
+
+
+def _build_library_response(user_game: UserGame, game: Game) -> LibraryGameResponse:
+    return LibraryGameResponse(
+        id=user_game.id,
+        user_id=str(user_game.user_id),
+        game_id=str(user_game.game_id),
+        external_id=game.external_id,
+        title=game.title,
+        cover_url=game.cover_url,
+        release_year=game.release_year,
+        rating=user_game.rating,
+        status=user_game.status,
+        started_at=user_game.started_at,
+        finished_at=user_game.finished_at,
+        acquired_at=user_game.acquired_at,
+        platinum_at=user_game.platinum_at,
+        hours_played=user_game.hours_played,
+        store=user_game.store,
+        custom_cover_url=user_game.custom_cover_url,
+        favorite=user_game.favorite,
+        notes=user_game.notes,
+        is_manual=game.is_manual,
+        platforms=safe_load_json_list(game.platforms),
+        genres=safe_load_json_list(game.genres),
+    )
 
 
 @router.post("/", response_model=UserGameResponse, status_code=status.HTTP_201_CREATED)
@@ -78,6 +112,41 @@ def add_game_to_library(
     return new_entry
 
 
+@router.post(
+    "/from-catalog",
+    response_model=LibraryGameResponse,
+    status_code=status.HTTP_201_CREATED,
+)
+def add_catalog_game_to_library(
+    game: GameCreate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Garante o jogo no catálogo e adiciona à biblioteca em uma única transação."""
+    resolved_game, _provider = resolve_or_create_catalog_game(db, game)
+
+    existing_entry = (
+        db.query(UserGame)
+        .filter(UserGame.user_id == current_user.id, UserGame.game_id == resolved_game.id)
+        .first()
+    )
+    if existing_entry:
+        raise HTTPException(status_code=400, detail="Este jogo já está na sua biblioteca.")
+
+    new_entry = UserGame(
+        user_id=current_user.id,
+        game_id=resolved_game.id,
+    )
+    db.add(new_entry)
+    db.add(Activity(user_id=current_user.id, game_id=resolved_game.id, action_type="ADDED"))
+
+    db.commit()
+    db.refresh(new_entry)
+    db.refresh(resolved_game)
+
+    return _build_library_response(new_entry, resolved_game)
+
+
 @router.get("/me", response_model=List[LibraryGameResponse])
 def get_my_library(
     offset: int = Query(0, ge=0),
@@ -85,8 +154,17 @@ def get_my_library(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """Retorna os jogos da biblioteca do usuário logado."""
-    return get_user_library(str(current_user.id), offset, limit, db, current_user)
+    """Retorna os jogos da biblioteca do usuário logado sem queries redundantes."""
+    library = (
+        db.query(UserGame, Game)
+        .join(Game, Game.id == UserGame.game_id)
+        .filter(UserGame.user_id == current_user.id)
+        .order_by(UserGame.id)
+        .offset(offset)
+        .limit(limit)
+        .all()
+    )
+    return [_build_library_response(user_game, game) for user_game, game in library]
 
 
 @router.get("/user/{identifier}", response_model=List[LibraryGameResponse])
@@ -107,14 +185,16 @@ def get_user_library(
     if not target_user:
         raise HTTPException(status_code=404, detail="Usuário não encontrado.")
 
-    from app.models.follow import Follow
+    is_following = False
+    if target_user.id != current_user.id:
+        from app.models.follow import Follow
 
-    is_following = (
-        db.query(Follow)
-        .filter(Follow.follower_id == current_user.id, Follow.following_id == target_user.id)
-        .first()
-        is not None
-    )
+        is_following = (
+            db.query(Follow)
+            .filter(Follow.follower_id == current_user.id, Follow.following_id == target_user.id)
+            .first()
+            is not None
+        )
 
     if (
         not target_user.is_public
@@ -134,35 +214,7 @@ def get_user_library(
         .all()
     )
 
-    result = []
-    for user_game, game in library:
-        result.append(
-            LibraryGameResponse(
-                id=user_game.id,
-                user_id=str(user_game.user_id),
-                game_id=str(user_game.game_id),
-                external_id=game.external_id,
-                title=game.title,
-                cover_url=game.cover_url,
-                release_year=game.release_year,
-                rating=user_game.rating,
-                status=user_game.status,
-                started_at=user_game.started_at,
-                finished_at=user_game.finished_at,
-                acquired_at=user_game.acquired_at,
-                platinum_at=user_game.platinum_at,
-                hours_played=user_game.hours_played,
-                store=user_game.store,
-                custom_cover_url=user_game.custom_cover_url,
-                favorite=user_game.favorite,
-                notes=user_game.notes,
-                is_manual=game.is_manual,
-                platforms=safe_load_json_list(game.platforms),
-                genres=safe_load_json_list(game.genres),
-            )
-        )
-
-    return result
+    return [_build_library_response(user_game, game) for user_game, game in library]
 
 
 @router.put("/{user_game_id}", response_model=UserGameResponse)
@@ -607,3 +659,146 @@ def delete_user_game_review(
 
     db.commit()
     return status.HTTP_204_NO_CONTENT
+
+
+def _adjust_user_game_hours(user_game: UserGame, delta_minutes: int) -> None:
+    """Ajusta hours_played com base na variação de minutos de uma sessão sincronizada."""
+    current_hours = float(user_game.hours_played or 0.0)
+    updated_hours = max(0.0, round(current_hours + (delta_minutes / 60.0), 2))
+    user_game.hours_played = updated_hours
+
+
+def _session_response(
+    session_entry: UserGameSession, user_game: UserGame
+) -> UserGameSessionResponse:
+    return UserGameSessionResponse.model_validate(session_entry).model_copy(
+        update={"updated_hours_played": user_game.hours_played}
+    )
+
+
+@router.get("/{user_game_id}/sessions", response_model=List[UserGameSessionResponse])
+def get_user_game_sessions(
+    user_game_id: str,
+    offset: int = Query(0, ge=0),
+    limit: int = Query(50, ge=1, le=100),
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Lista as sessões de jogo privadas do usuário para um jogo da biblioteca."""
+    db_user_game: UserGame = get_owned_or_raise(UserGame, user_game_id, str(current_user.id), db)
+    sessions = (
+        db.query(UserGameSession)
+        .filter(UserGameSession.user_game_id == db_user_game.id)
+        .order_by(UserGameSession.played_on.desc(), UserGameSession.created_at.desc())
+        .offset(offset)
+        .limit(limit)
+        .all()
+    )
+    return [_session_response(item, db_user_game) for item in sessions]
+
+
+@router.post(
+    "/{user_game_id}/sessions",
+    response_model=UserGameSessionResponse,
+    status_code=status.HTTP_201_CREATED,
+)
+def create_user_game_session(
+    user_game_id: str,
+    session_data: UserGameSessionCreate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Registra uma nova sessão de jogatina e opcionalmente soma às horas totais."""
+    db_user_game: UserGame = get_owned_or_raise(UserGame, user_game_id, str(current_user.id), db)
+
+    if db_user_game.status in (GameStatus.WANT_TO_PLAY, GameStatus.IN_LIBRARY):
+        raise HTTPException(
+            status_code=400, detail="Mude o status do jogo para registrar sessões."
+        )
+
+    db_session_entry = UserGameSession(
+        user_game_id=db_user_game.id,
+        played_on=session_data.played_on,
+        duration_minutes=session_data.duration_minutes,
+        notes=session_data.notes,
+        synced_to_total=session_data.sync_to_total,
+    )
+    db.add(db_session_entry)
+
+    if session_data.sync_to_total:
+        _adjust_user_game_hours(db_user_game, session_data.duration_minutes)
+
+    db.commit()
+    db.refresh(db_session_entry)
+    db.refresh(db_user_game)
+    return _session_response(db_session_entry, db_user_game)
+
+
+@router.put("/{user_game_id}/sessions/{session_id}", response_model=UserGameSessionResponse)
+def update_user_game_session(
+    user_game_id: str,
+    session_id: str,
+    session_update: UserGameSessionUpdate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Atualiza uma sessão registrada e ajusta o delta de horas caso esteja sincronizada."""
+    db_user_game: UserGame = get_owned_or_raise(UserGame, user_game_id, str(current_user.id), db)
+
+    db_session_entry = (
+        db.query(UserGameSession)
+        .filter(
+            UserGameSession.id == session_id,
+            UserGameSession.user_game_id == db_user_game.id,
+        )
+        .first()
+    )
+    if not db_session_entry:
+        raise HTTPException(status_code=404, detail="Sessão não encontrada.")
+
+    update_data = session_update.model_dump(exclude_unset=True)
+    old_duration = db_session_entry.duration_minutes
+
+    for key, value in update_data.items():
+        setattr(db_session_entry, key, value)
+
+    if db_session_entry.synced_to_total and "duration_minutes" in update_data:
+        delta_minutes = db_session_entry.duration_minutes - old_duration
+        if delta_minutes != 0:
+            _adjust_user_game_hours(db_user_game, delta_minutes)
+
+    db_session_entry.updated_at = datetime.now()
+    db.commit()
+    db.refresh(db_session_entry)
+    db.refresh(db_user_game)
+    return _session_response(db_session_entry, db_user_game)
+
+
+@router.delete("/{user_game_id}/sessions/{session_id}")
+def delete_user_game_session(
+    user_game_id: str,
+    session_id: str,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Remove uma sessão registrada e reverte as horas caso tenha sido sincronizada."""
+    db_user_game: UserGame = get_owned_or_raise(UserGame, user_game_id, str(current_user.id), db)
+
+    db_session_entry = (
+        db.query(UserGameSession)
+        .filter(
+            UserGameSession.id == session_id,
+            UserGameSession.user_game_id == db_user_game.id,
+        )
+        .first()
+    )
+    if not db_session_entry:
+        raise HTTPException(status_code=404, detail="Sessão não encontrada.")
+
+    if db_session_entry.synced_to_total and db_user_game.hours_played is not None:
+        _adjust_user_game_hours(db_user_game, -db_session_entry.duration_minutes)
+
+    db.delete(db_session_entry)
+    db.commit()
+    db.refresh(db_user_game)
+    return {"updated_hours_played": db_user_game.hours_played}

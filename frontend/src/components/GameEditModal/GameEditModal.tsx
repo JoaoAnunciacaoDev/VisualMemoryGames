@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { BookOpen, SlidersHorizontal, Star } from 'lucide-react';
 import Button from '@/components/Shared/Button/Button';
 import ConfirmModal from '@/components/Shared/ConfirmModal/ConfirmModal';
 import Modal from '@/components/Shared/Modal/Modal';
@@ -15,7 +16,11 @@ import GameMetadataFields from './GameMetadataFields';
 import GameProgressFields from './GameProgressFields';
 import GameRatingField from './GameRatingField';
 import GameReviewsSection from './GameReviewsSection';
+import GameSessionsSection from './GameSessionsSection';
 import { useGameReviews } from './useGameReviews';
+import { useGameSessions } from './useGameSessions';
+
+type EditModalTab = 'details' | 'sessions' | 'reviews';
 
 interface Props {
   game: LibraryGame;
@@ -47,6 +52,7 @@ export default function GameEditModal({ game, onSave, onRemove, onClose }: Props
     handleSave,
     displayCover,
   } = useGameEditForm(game);
+  const [activeTab, setActiveTab] = useState<EditModalTab>('details');
   const [activeEditField, setActiveEditField] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const [isRemoving, setIsRemoving] = useState(false);
@@ -56,12 +62,27 @@ export default function GameEditModal({ game, onSave, onRemove, onClose }: Props
     setActiveEditField((currentField) => currentField === field ? null : field);
   };
 
+  useEffect(() => {
+    if (!canReview && activeTab !== 'details') {
+      setActiveTab('details');
+    }
+  }, [activeTab, canReview]);
+
   const reviewsController = useGameReviews({
     userGameId: game.id,
     rating: form.rating,
+    enabled: canReview,
     onAllDeleted: () => {
       updateField('rating', null);
       updateField('notes', null);
+    },
+  });
+
+  const sessionsController = useGameSessions({
+    userGameId: game.id,
+    enabled: canReview,
+    onHoursSynced: (updatedHours) => {
+      updateField('hours_played', updatedHours);
     },
   });
 
@@ -96,7 +117,11 @@ export default function GameEditModal({ game, onSave, onRemove, onClose }: Props
     }
   };
 
-  const isBusy = isSaving || isRemoving || reviewsController.isMutating || reviewsController.isLoading;
+  const isBusy =
+    isSaving
+    || isRemoving
+    || reviewsController.isMutating
+    || sessionsController.isMutating;
 
   return (
     <Modal open onClose={() => !isBusy && onClose()} maxWidth="720px" showCloseButton={false}>
@@ -118,6 +143,47 @@ export default function GameEditModal({ game, onSave, onRemove, onClose }: Props
           onClose={onClose}
         />
 
+        {canReview && (
+          <div className={styles.modalTabsBar} role="tablist" aria-label="Seções do jogo">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === 'details'}
+              className={`${styles.modalTabBtn} ${activeTab === 'details' ? styles.modalTabBtnActive : ''}`}
+              onClick={() => setActiveTab('details')}
+            >
+              <SlidersHorizontal aria-hidden="true" size={15} />
+              <span>Detalhes</span>
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === 'sessions'}
+              className={`${styles.modalTabBtn} ${activeTab === 'sessions' ? styles.modalTabBtnActive : ''}`}
+              onClick={() => setActiveTab('sessions')}
+            >
+              <BookOpen aria-hidden="true" size={15} />
+              <span>Sessões</span>
+              {sessionsController.sessions.length > 0 && (
+                <span className={styles.modalTabCount}>{sessionsController.sessions.length}</span>
+              )}
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === 'reviews'}
+              className={`${styles.modalTabBtn} ${activeTab === 'reviews' ? styles.modalTabBtnActive : ''}`}
+              onClick={() => setActiveTab('reviews')}
+            >
+              <Star aria-hidden="true" size={15} />
+              <span>Avaliações</span>
+              {reviewsController.reviews.length > 0 && (
+                <span className={styles.modalTabCount}>{reviewsController.reviews.length}</span>
+              )}
+            </button>
+          </div>
+        )}
+
         <div className={`${styles.fields} scrollbar-visualmemory`}>
           {activeEditField === 'cover' && (
             <CoverEditor
@@ -132,20 +198,31 @@ export default function GameEditModal({ game, onSave, onRemove, onClose }: Props
             />
           )}
 
-          <GameProgressFields form={form} canReview={canReview} activeEditField={activeEditField} disabled={isBusy} onToggleEditField={toggleEditField} onStatusChange={handleStatusChange} onFieldChange={updateField} />
-          <GameDateFields form={form} canReview={canReview} activeEditField={activeEditField} disabled={isBusy} onToggleEditField={toggleEditField} onFieldChange={updateField} />
-          <GameRatingField rating={form.rating} canReview={canReview} disabled={isBusy} onChange={(rating) => updateField('rating', rating)} />
-          <GameMetadataFields
-            platforms={editPlatforms}
-            genres={editGenres}
-            editable={game.is_manual}
-            activeEditField={activeEditField}
-            disabled={isBusy}
-            onToggleEditField={toggleEditField}
-            onPlatformsChange={setEditPlatforms}
-            onGenresChange={setEditGenres}
-          />
-          {canReview && <GameReviewsSection controller={reviewsController} rating={form.rating} disabled={isBusy} />}
+          {activeTab === 'details' && (
+            <>
+              <GameProgressFields form={form} canReview={canReview} activeEditField={activeEditField} disabled={isBusy} onToggleEditField={toggleEditField} onStatusChange={handleStatusChange} onFieldChange={updateField} />
+              <GameDateFields form={form} canReview={canReview} activeEditField={activeEditField} disabled={isBusy} onToggleEditField={toggleEditField} onFieldChange={updateField} />
+              <GameRatingField rating={form.rating} canReview={canReview} disabled={isBusy} onChange={(rating) => updateField('rating', rating)} />
+              <GameMetadataFields
+                platforms={editPlatforms}
+                genres={editGenres}
+                editable={game.is_manual}
+                activeEditField={activeEditField}
+                disabled={isBusy}
+                onToggleEditField={toggleEditField}
+                onPlatformsChange={setEditPlatforms}
+                onGenresChange={setEditGenres}
+              />
+            </>
+          )}
+
+          {canReview && activeTab === 'sessions' && (
+            <GameSessionsSection controller={sessionsController} disabled={isBusy} />
+          )}
+
+          {canReview && activeTab === 'reviews' && (
+            <GameReviewsSection controller={reviewsController} rating={form.rating} disabled={isBusy} />
+          )}
         </div>
 
         <div className={styles.footer}>

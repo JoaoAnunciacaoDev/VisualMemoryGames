@@ -9,7 +9,6 @@ from functools import lru_cache
 from pathlib import Path
 from urllib.parse import urlsplit
 
-import boto3
 from fastapi import HTTPException, UploadFile
 from PIL import Image, UnidentifiedImageError
 from starlette.concurrency import run_in_threadpool
@@ -77,6 +76,8 @@ def _create_s3_client(
     region: str,
     endpoint_url: str,
 ):
+    import boto3
+
     return boto3.client(
         "s3",
         aws_access_key_id=access_key,

@@ -9,6 +9,7 @@ interface Props {
   coverUrl: string | null;
   releaseYear: number | null;
   isAdded: boolean;
+  isAdding?: boolean;
   onAdd: () => void;
   onRemove: () => void;
   onClick: () => void;
@@ -19,6 +20,7 @@ export default function GameCard({
   coverUrl,
   releaseYear,
   isAdded,
+  isAdding = false,
   onAdd,
   onRemove,
   onClick,
@@ -27,6 +29,7 @@ export default function GameCard({
 
   const handleButtonClick = (e: MouseEvent) => {
     e.stopPropagation();
+    if (isAdding) return;
     if (isAdded) {
       onRemove();
     } else {
@@ -69,12 +72,17 @@ export default function GameCard({
         <Button
           variant={buttonVariant}
           fullWidth
+          disabled={isAdding}
           onClick={handleButtonClick}
           onMouseEnter={() => setIsHoveringButton(true)}
           onMouseLeave={() => setIsHoveringButton(false)}
         >
           {isAdded && (isHoveringButton ? <X aria-hidden="true" size={16} /> : <Check aria-hidden="true" size={16} />)}
-          {isAdded ? (isHoveringButton ? ' Remover da Biblioteca' : ' Adicionado') : 'Adicionar à Biblioteca'}
+          {isAdding
+            ? 'Adicionando...'
+            : isAdded
+              ? (isHoveringButton ? ' Remover da Biblioteca' : ' Adicionado')
+              : 'Adicionar à Biblioteca'}
         </Button>
       </div>
     </Card>

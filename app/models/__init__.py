@@ -15,6 +15,7 @@ from app.models.tierlist import TierCategory, TierItem, TierList
 from app.models.user import User
 from app.models.user_game import UserGame
 from app.models.user_game_review import UserGameReview
+from app.models.user_game_session import UserGameSession
 
 __all__ = [
     "User",
@@ -37,4 +38,5 @@ __all__ = [
     "SteamAccount",
     "SyncJob",
     "UserGameReview",
+    "UserGameSession",
 ]

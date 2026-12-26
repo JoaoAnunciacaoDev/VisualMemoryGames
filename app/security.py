@@ -62,7 +62,7 @@ def get_current_user(
         raise credentials_exception
 
     now = datetime.now(timezone.utc).replace(tzinfo=None)
-    if not user.last_active_at or (now - user.last_active_at).total_seconds() > 60:
+    if not user.last_active_at or (now - user.last_active_at).total_seconds() > 300:
         user.last_active_at = now
         db.commit()
 

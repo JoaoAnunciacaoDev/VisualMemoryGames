@@ -32,6 +32,7 @@ export default function LibraryTabContent({ controller }: { controller: Controll
         onLoadMore={controller.gameSearch.loadMore}
         searchResults={controller.gameSearch.searchResults}
         isGameAdded={controller.isGameInLibrary}
+        isGameAdding={controller.gameSearch.isGameAdding}
         error={controller.gameSearch.error}
         onAddGame={controller.addGame}
         onRemoveGame={controller.removeConfirm.open}

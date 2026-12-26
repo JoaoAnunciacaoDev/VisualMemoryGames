@@ -1,8 +1,8 @@
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { addGameToLibrary as addGameToLibraryMutation } from '@/features/games/mutations';
 import { infiniteGameSearchQuery } from '@/features/games/queries';
-import { libraryKeys } from '@/features/library/queries';
+import { appendGameToLibraryCache, libraryKeys } from '@/features/library/queries';
 import type { GameResult } from '@/types';
 
 const getSearchError = (error: unknown) => {
@@ -12,26 +12,56 @@ const getSearchError = (error: unknown) => {
     : 'Não foi possível comunicar com o serviço de busca de jogos. Tente novamente mais tarde.';
 };
 
+const getGameKey = (game: GameResult) =>
+  `${game.source ?? 'catalog'}:${game.external_id ?? 'no-id'}:${game.title.trim().toLowerCase()}`;
+
 export function useGameSearch() {
   const queryClient = useQueryClient();
   const [currentQuery, setCurrentQuery] = useState('');
   const [hasSearched, setHasSearched] = useState(false);
+  const [addingKeys, setAddingKeys] = useState<Set<string>>(() => new Set());
   const searchQuery = useInfiniteQuery(infiniteGameSearchQuery(currentQuery));
   const addMutation = useMutation({
     mutationFn: addGameToLibraryMutation,
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: libraryKeys.mine() }),
+    onMutate: (game) => {
+      const key = getGameKey(game);
+      setAddingKeys((current) => {
+        const next = new Set(current);
+        next.add(key);
+        return next;
+      });
+      return { key };
+    },
+    onSuccess: (addedGame) => {
+      if (addedGame) {
+        appendGameToLibraryCache(queryClient, addedGame);
+      } else {
+        void queryClient.invalidateQueries({ queryKey: libraryKeys.mine() });
+      }
+    },
+    onSettled: (_data, _error, _game, context) => {
+      if (!context?.key) return;
+      setAddingKeys((current) => {
+        if (!current.has(context.key)) return current;
+        const next = new Set(current);
+        next.delete(context.key);
+        return next;
+      });
+    },
   });
 
   const searchResults = useMemo(() => {
     const uniqueResults = new Map<string, GameResult>();
     for (const game of searchQuery.data?.pages.flatMap((page) => page.items) ?? []) {
-      uniqueResults.set(
-        `${game.source ?? 'catalog'}:${game.external_id ?? 'no-id'}:${game.title.trim().toLowerCase()}`,
-        game,
-      );
+      uniqueResults.set(getGameKey(game), game);
     }
     return [...uniqueResults.values()];
   }, [searchQuery.data]);
+
+  const isGameAdding = useCallback(
+    (game: GameResult | null) => (game ? addingKeys.has(getGameKey(game)) : false),
+    [addingKeys],
+  );
 
   const searchGames = async (query: string) => {
     const normalizedQuery = query.trim();
@@ -55,7 +85,8 @@ export function useGameSearch() {
     isLoadingMore: searchQuery.isFetchingNextPage,
     hasSearched,
     hasMore: searchQuery.hasNextPage,
-    isAdding: addMutation.isPending,
+    isAdding: addingKeys.size > 0 || addMutation.isPending,
+    isGameAdding,
     error: searchQuery.isError ? getSearchError(searchQuery.error) : null,
     searchGames,
     loadMore: async () => {

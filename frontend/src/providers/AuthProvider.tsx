@@ -3,7 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import { User } from '@/types';
 import { AuthContext } from '@/hooks/useAuthContext';
-import { authKeys, currentUserQuery } from '@/features/auth/queries';
+import { authKeys, currentUserQuery, isTransientAuthError } from '@/features/auth/queries';
 import { libraryKeys } from '@/features/library/queries';
 import { logoutUser } from '@/features/auth/mutations';
 import { queryPersister } from '@/app/query-persistence';
@@ -16,10 +16,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const loading = userQuery.isPending;
 
   useEffect(() => {
-    if (!userQuery.isError) return;
+    if (!userQuery.isError || isTransientAuthError(userQuery.error)) return;
     queryClient.removeQueries({ queryKey: libraryKeys.all });
     void queryPersister.removeClient();
-  }, [queryClient, userQuery.isError]);
+  }, [queryClient, userQuery.error, userQuery.isError]);
 
   const setUser = useCallback((newUser: User | null) => {
     queryClient.setQueryData(authKeys.currentUser(), newUser);

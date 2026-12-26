@@ -1,4 +1,9 @@
-import { infiniteQueryOptions, queryOptions } from '@tanstack/react-query';
+import {
+  infiniteQueryOptions,
+  queryOptions,
+  type InfiniteData,
+  type QueryClient,
+} from '@tanstack/react-query';
 import api from '@/services/api';
 import { fetchAllPages } from '@/services/pagination';
 import type { LibraryGame } from '@/types';
@@ -35,3 +40,33 @@ export const myLibraryPagesQuery = (userId: string) => infiniteQueryOptions({
   staleTime: LIBRARY_STALE_TIME,
   gcTime: 6 * 60 * 60 * 1000,
 });
+
+export function appendGameToLibraryCache(queryClient: QueryClient, newGame: LibraryGame) {
+  const matched = queryClient.getQueriesData<InfiniteData<LibraryGame[]> | LibraryGame[]>({
+    queryKey: libraryKeys.mine(),
+  });
+
+  for (const [queryKey, data] of matched) {
+    if (!data) continue;
+    if (Array.isArray(data)) {
+      if (data.some((item) => item.id === newGame.id || item.game_id === newGame.game_id)) {
+        continue;
+      }
+      queryClient.setQueryData<LibraryGame[]>(queryKey, [...data, newGame]);
+      continue;
+    }
+    if ('pages' in data && Array.isArray(data.pages)) {
+      const alreadyPresent = data.pages.some((page) =>
+        page.some((item) => item.id === newGame.id || item.game_id === newGame.game_id),
+      );
+      if (alreadyPresent) continue;
+      const nextPages = data.pages.length > 0
+        ? [...data.pages.slice(0, -1), [...data.pages[data.pages.length - 1], newGame]]
+        : [[newGame]];
+      queryClient.setQueryData<InfiniteData<LibraryGame[]>>(queryKey, {
+        ...data,
+        pages: nextPages,
+      });
+    }
+  }
+}

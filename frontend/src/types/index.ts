@@ -111,3 +111,15 @@ export interface UserGameReview {
   created_at: string;
   updated_at: string;
 }
+
+export interface UserGameSession {
+  id: string;
+  user_game_id: string;
+  played_on: string;
+  duration_minutes: number;
+  notes: string | null;
+  synced_to_total: boolean;
+  created_at: string;
+  updated_at: string;
+  updated_hours_played?: number | null;
+}

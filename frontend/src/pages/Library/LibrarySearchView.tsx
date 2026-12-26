@@ -9,6 +9,7 @@ interface Props {
   isSearching: boolean;
   searchResults: GameResult[];
   isGameAdded: (game: GameResult) => boolean;
+  isGameAdding?: (game: GameResult) => boolean;
   error?: string | null;
   hasMore?: boolean;
   isLoadingMore?: boolean;
@@ -24,6 +25,7 @@ export default function LibrarySearchView({
   isSearching,
   searchResults,
   isGameAdded,
+  isGameAdding,
   error,
   hasMore = false,
   isLoadingMore = false,
@@ -54,6 +56,7 @@ export default function LibrarySearchView({
             coverUrl={game.cover_url}
             releaseYear={game.release_year}
             isAdded={isGameAdded(game)}
+            isAdding={isGameAdding?.(game) ?? false}
             onAdd={() => onAddGame(game)}
             onRemove={() => onRemoveGame(game)}
             onClick={() => onOpenGame(game)}

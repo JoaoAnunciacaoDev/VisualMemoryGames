@@ -12,15 +12,20 @@ import type { UserGameReview } from '@/types';
 export function useGameReviews({
   userGameId,
   rating,
+  enabled = true,
   onAllDeleted,
 }: {
   userGameId: string;
   rating: number | null | undefined;
+  enabled?: boolean;
   onAllDeleted: () => void;
 }) {
   const { showToast } = useToast();
   const queryClient = useQueryClient();
-  const reviewsQuery = useQuery(userGameReviewsQuery(userGameId));
+  const reviewsQuery = useQuery({
+    ...userGameReviewsQuery(userGameId),
+    enabled,
+  });
   const [showHistory, setShowHistory] = useState(false);
   const [editingReviewId, setEditingReviewId] = useState<string | null>(null);
   const [notes, setNotes] = useState('');
@@ -80,7 +85,7 @@ export function useGameReviews({
   return {
     reviews: reviewsQuery.data ?? [],
     latestReview: reviewsQuery.data?.[0],
-    isLoading: reviewsQuery.isPending,
+    isLoading: enabled && reviewsQuery.isPending,
     isMutating: saveMutation.isPending || deleteMutation.isPending,
     showHistory,
     setShowHistory,

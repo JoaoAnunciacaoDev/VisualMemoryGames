@@ -1,7 +1,9 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import GameEditModal from '@/components/GameEditModal/GameEditModal';
 import { useGameEditForm } from '@/hooks/useGameEditForm';
+import api from '@/services/api';
 import type { LibraryGame } from '@/types';
 import { TestQueryProvider } from '@/test/TestRouter';
 
@@ -125,5 +127,46 @@ describe('GameEditModal', () => {
     renderModal({ ...mockGame, status: 'Platinado', platinum_at: '2023-07-01' });
 
     expect(screen.getByText('Platinado em')).toBeInTheDocument();
+  });
+
+  it('deve alternar para a aba Sessões e registrar uma nova sessão', async () => {
+    const user = userEvent.setup();
+    vi.mocked(api.post).mockResolvedValueOnce({
+      data: {
+        id: 'sess-1',
+        user_game_id: 'ug-1',
+        played_on: '2026-12-26',
+        duration_minutes: 90,
+        notes: 'Explorei a masmorra do deserto.',
+        synced_to_total: true,
+        created_at: '2026-12-26T20:00:00',
+        updated_at: '2026-12-26T20:00:00',
+        updated_hours_played: 51.5,
+      },
+    });
+
+    renderModal();
+
+    await user.click(screen.getByRole('tab', { name: /Sessões/i }));
+
+    expect(screen.getByText('Registrar Nova Sessão')).toBeInTheDocument();
+
+    await user.type(
+      screen.getByPlaceholderText(/O que você fez nesta sessão/i),
+      'Explorei a masmorra do deserto.',
+    );
+    await user.click(screen.getByRole('button', { name: 'Registrar Sessão' }));
+
+    await waitFor(() => {
+      expect(api.post).toHaveBeenCalledWith(
+        '/user-games/ug-1/sessions',
+        expect.objectContaining({
+          duration_minutes: 60,
+          notes: 'Explorei a masmorra do deserto.',
+          sync_to_total: true,
+        }),
+      );
+    });
+    expect(baseForm.updateField).toHaveBeenCalledWith('hours_played', 51.5);
   });
 });

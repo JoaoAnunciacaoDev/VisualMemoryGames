@@ -2,10 +2,13 @@ import logging
 import math
 import os
 import time
-from typing import Dict, List, Optional
+from typing import TYPE_CHECKING, Dict, List, Optional
 
 from app.services.external_cache import build_cache_key, get_cached, set_cached
 from app.services.http_client import request_sync
+
+if TYPE_CHECKING:
+    from sqlalchemy.orm import Session
 
 logger = logging.getLogger(__name__)
 
@@ -118,10 +121,15 @@ def _is_nsfw_igdb(item: Dict) -> bool:
     return False
 
 
-def search_games_on_igdb(query: str, limit: int = 15, offset: int = 0) -> List[Dict]:
+def search_games_on_igdb(
+    query: str,
+    limit: int = 15,
+    offset: int = 0,
+    db: Optional["Session"] = None,
+) -> List[Dict]:
     """Busca jogos na API do IGDB pelo nome priorizando popularidade e relevância."""
     cache_key = build_cache_key(query.strip().lower(), limit, offset)
-    cached = get_cached("igdb.search", cache_key)
+    cached = get_cached("igdb.search", cache_key, db=db)
     if cached is not None:
         return [{**item, "source": "igdb"} for item in cached]
     token = get_igdb_access_token()
@@ -229,6 +237,7 @@ def search_games_on_igdb(query: str, limit: int = 15, offset: int = 0) -> List[D
             cache_key,
             final_results,
             ttl_seconds=3600 if final_results else 300,
+            db=db,
         )
         return final_results
     except Exception as e:
@@ -415,12 +424,12 @@ def get_game_details_igdb(external_id: int) -> Dict:
         return {}
 
 
-def get_weekly_releases_igdb() -> List[Dict]:
+def get_weekly_releases_igdb(db: Optional["Session"] = None) -> List[Dict]:
     """Busca os lançamentos dos últimos 7 dias no IGDB."""
     from datetime import datetime, timedelta, timezone
 
     cache_key = build_cache_key(datetime.now(timezone.utc).date().isoformat())
-    cached = get_cached("igdb.weekly", cache_key)
+    cached = get_cached("igdb.weekly", cache_key, db=db)
     if cached is not None:
         return cached
     token = get_igdb_access_token()
@@ -478,7 +487,7 @@ def get_weekly_releases_igdb() -> List[Dict]:
             )
 
         final_results = results[:10]
-        set_cached("igdb.weekly", cache_key, final_results, ttl_seconds=6 * 3600)
+        set_cached("igdb.weekly", cache_key, final_results, ttl_seconds=6 * 3600, db=db)
         return final_results
     except Exception as e:
         logger.error(f"Erro ao buscar lançamentos semanais no IGDB: {e}")

@@ -30,6 +30,8 @@ db_session_maker = SessionLocal
 _worker_task: asyncio.Task | None = None
 _worker_stop: asyncio.Event | None = None
 _worker_wakeup: asyncio.Event | None = None
+_last_stale_recovery_at = 0.0
+_STALE_RECOVERY_INTERVAL_SECONDS = 300.0
 
 
 def utc_now() -> datetime:
@@ -110,7 +112,15 @@ def enqueue_job(
     return job
 
 
-def _recover_stale_jobs(db: Session, now: datetime) -> None:
+def _recover_stale_jobs(db: Session, now: datetime, *, force: bool = False) -> None:
+    global _last_stale_recovery_at
+    monotonic_now = time.monotonic()
+    if not force and _last_stale_recovery_at and (
+        monotonic_now - _last_stale_recovery_at < _STALE_RECOVERY_INTERVAL_SECONDS
+    ):
+        return
+    _last_stale_recovery_at = monotonic_now
+
     lease_minutes = max(5, int(os.getenv("JOB_LEASE_MINUTES", "30")))
     stale_before = now - timedelta(minutes=lease_minutes)
     stale_jobs = (
@@ -261,7 +271,7 @@ async def process_next_job() -> bool:
 async def _worker_loop() -> None:
     assert _worker_stop is not None
     assert _worker_wakeup is not None
-    poll_seconds = max(2, int(os.getenv("JOB_POLL_SECONDS", "10")))
+    poll_seconds = max(5, int(os.getenv("JOB_POLL_SECONDS", "60")))
     while not _worker_stop.is_set():
         processed = await process_next_job()
         if processed:

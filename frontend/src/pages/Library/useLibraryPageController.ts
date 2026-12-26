@@ -76,7 +76,6 @@ export function useLibraryPageController() {
   const addGame = async (game: GameResult) => {
     try {
       await gameSearch.addGameToLibrary(game);
-      await loadLibrary();
       showToast('Jogo adicionado à biblioteca!', 'success');
     } catch { showToast('Erro ao adicionar jogo.', 'error'); }
   };

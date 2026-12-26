@@ -23,19 +23,35 @@ describe('addGameToLibrary', () => {
     vi.clearAllMocks();
   });
 
-  it('deve registar o jogo no catálogo e adicionar à biblioteca', async () => {
-    const mockGameId = 'game-id-123';
-    vi.mocked(api.post)
-      .mockResolvedValueOnce({ data: { id: mockGameId } })
-      .mockResolvedValueOnce({ data: undefined });
+  it('deve registar o jogo no catálogo e adicionar à biblioteca em uma única chamada', async () => {
+    const createdLibraryGame = {
+      id: 'ug-123',
+      user_id: 'user-1',
+      game_id: 'game-id-123',
+      ...mockGame,
+      rating: null,
+      status: 'Na biblioteca',
+      started_at: null,
+      finished_at: null,
+      acquired_at: null,
+      platinum_at: null,
+      hours_played: null,
+      store: null,
+      custom_cover_url: null,
+      favorite: false,
+      notes: null,
+      is_manual: false,
+    };
+    vi.mocked(api.post).mockResolvedValueOnce({ data: createdLibraryGame });
 
-    await addGameToLibrary(mockGame);
+    const result = await addGameToLibrary(mockGame);
 
-    expect(api.post).toHaveBeenNthCalledWith(1, '/games/', mockGame);
-    expect(api.post).toHaveBeenCalledWith('/user-games/', { game_id: mockGameId });
+    expect(api.post).toHaveBeenCalledTimes(1);
+    expect(api.post).toHaveBeenCalledWith('/user-games/from-catalog', mockGame);
+    expect(result).toEqual(createdLibraryGame);
   });
 
-  it('deve propagar o erro se o registro no catálogo falhar', async () => {
+  it('deve propagar o erro se a adição falhar', async () => {
     const error = new Error('Erro ao registar jogo');
     vi.mocked(api.post).mockRejectedValue(error);
 

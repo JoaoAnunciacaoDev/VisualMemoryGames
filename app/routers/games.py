@@ -3,7 +3,6 @@ from datetime import date
 from typing import List, Optional
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile, status
-from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from app.database import get_db
@@ -11,11 +10,7 @@ from app.models.game import Game
 from app.models.user import User
 from app.schemas.game import GameBase, GameCreate, GameResponse
 from app.security import get_current_user
-from app.services.game_identity import (
-    attach_provider_id,
-    find_game_by_provider_id,
-    normalize_game_provider,
-)
+from app.services.game_identity import resolve_or_create_catalog_game
 from app.services.game_provider import search_games_on_rawg
 from app.services.storage import delete_stored_file, delete_stored_file_async, save_upload_file
 
@@ -29,17 +24,6 @@ def _game_response(
     if source:
         return response.model_copy(update={"source": source, "external_id": external_id})
     return response
-
-
-def _enrich_game(existing_game: Game, game: GameCreate) -> None:
-    if game.cover_url and not existing_game.cover_url:
-        existing_game.cover_url = game.cover_url
-    if game.release_year and not existing_game.release_year:
-        existing_game.release_year = game.release_year
-    if game.platforms and not existing_game.platforms:
-        existing_game.platforms = game.platforms
-    if game.genres and not existing_game.genres:
-        existing_game.genres = game.genres
 
 
 @router.get("/search", response_model=List[GameBase])
@@ -57,67 +41,10 @@ def search_external_games(q: str, page: int = 1, db: Session = Depends(get_db)):
 def create_game(
     game: GameCreate, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)
 ):
-    clean_title = game.title.strip()
-    provider = normalize_game_provider(game.source)
-
-    # IDs externos só são únicos dentro do provedor. O vínculo com namespace é
-    # autoritativo e evita tratar um ID IGDB como se fosse o mesmo ID da RAWG.
-    provider_game = find_game_by_provider_id(db, provider, game.external_id)
-    if provider_game:
-        _enrich_game(provider_game, game)
-        db.commit()
-        db.refresh(provider_game)
-        return _game_response(provider_game, provider, game.external_id)
-
-    # 1. Verifica se já existe o jogo por título exato (case-insensitive)
-    existing_game = db.query(Game).filter(func.lower(Game.title) == clean_title.lower()).first()
-    if existing_game:
-        if game.external_id and not existing_game.external_id:
-            conflict = db.query(Game).filter(Game.external_id == game.external_id).first()
-            if not conflict:
-                existing_game.external_id = game.external_id
-        _enrich_game(existing_game, game)
-        owner = attach_provider_id(db, existing_game, provider, game.external_id)
-        if owner.id != existing_game.id:
-            _enrich_game(owner, game)
-            existing_game = owner
-        db.commit()
-        db.refresh(existing_game)
-        return _game_response(existing_game, provider, game.external_id)
-
-    # 2. Se não encontrou pelo título, verifica por external_id MAS garante que o título seja igual
-    target_external_id = game.external_id
-    if game.external_id:
-        existing_by_ext = db.query(Game).filter(Game.external_id == game.external_id).first()
-        if existing_by_ext:
-            if existing_by_ext.title.strip().lower() == clean_title.lower():
-                return existing_by_ext
-            else:
-                # Conflito de ID entre provedores diferentes com títulos diferentes
-                target_external_id = None
-
-    new_game = Game(
-        external_id=target_external_id,
-        title=clean_title,
-        cover_url=game.cover_url,
-        release_year=game.release_year,
-        platforms=game.platforms,
-        genres=game.genres,
-        is_manual=False,
-    )
-
-    db.add(new_game)
-    db.flush()
-    owner = attach_provider_id(db, new_game, provider, game.external_id)
-    if owner.id != new_game.id:
-        db.rollback()
-        _enrich_game(owner, game)
-        db.commit()
-        db.refresh(owner)
-        return _game_response(owner, provider, game.external_id)
+    resolved_game, provider = resolve_or_create_catalog_game(db, game)
     db.commit()
-    db.refresh(new_game)
-    return _game_response(new_game, provider, game.external_id)
+    db.refresh(resolved_game)
+    return _game_response(resolved_game, provider, game.external_id)
 
 
 @router.get("/", response_model=List[GameResponse])

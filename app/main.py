@@ -1,4 +1,5 @@
 # ruff: noqa: E402
+import asyncio
 import logging
 import os
 import re
@@ -21,10 +22,12 @@ configure_safe_logging()
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Request, status
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy import func, text
 from sqlalchemy.orm import Session
+from starlette.concurrency import run_in_threadpool
 
 from app.database import SessionLocal, get_db
 from app.limiter import limiter
@@ -57,24 +60,38 @@ from app.services.secret_storage import encrypt_legacy_itch_tokens
 logger = logging.getLogger("visualmemory.api")
 
 
+def _run_startup_maintenance() -> None:
+    db = SessionLocal()
+    try:
+        cleanup_deleted_users(db)
+        encrypt_legacy_itch_tokens(db)
+        prune_expired_cache(db=db)
+    except Exception:
+        logger.exception("Falha na manutenção inicial da aplicação.")
+    finally:
+        db.close()
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    maintenance_task: asyncio.Task | None = None
     if os.getenv("ENVIRONMENT", "development").lower() != "testing":
-        db = SessionLocal()
-        try:
-            cleanup_deleted_users(db)
-            encrypt_legacy_itch_tokens(db)
-            prune_expired_cache(db=db)
-        except Exception:
-            logger.exception("Falha na manutenção inicial da aplicação.")
-        finally:
-            db.close()
+        maintenance_task = asyncio.create_task(
+            run_in_threadpool(_run_startup_maintenance),
+            name="startup-maintenance",
+        )
     start_worker()
     get_async_client()
     get_sync_client()
     try:
         yield
     finally:
+        if maintenance_task and not maintenance_task.done():
+            maintenance_task.cancel()
+            try:
+                await maintenance_task
+            except asyncio.CancelledError:
+                pass
         await stop_worker()
         await close_http_clients()
 
@@ -159,6 +176,7 @@ default_origins_regex = (
 )
 origins_regex = os.getenv("ALLOWED_ORIGINS_REGEX", default_origins_regex).strip() or None
 
+app.add_middleware(GZipMiddleware, minimum_size=1000)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=origins,

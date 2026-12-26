@@ -27,6 +27,7 @@ from app.models import (  # noqa
     user,
     user_game,
     user_game_review,
+    user_game_session,
 )
 
 target_metadata = Base.metadata

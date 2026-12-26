@@ -1242,3 +1242,205 @@
   font-style: italic;
   color: var(--muted);
 }
+
+/* Responsive Modal Tabs */
+.modalTabsBar {
+  display: flex;
+  align-items: center;
+  gap: var(--gap-xs);
+  padding: var(--gap-xs) var(--gap-lg) 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  background: rgba(0, 0, 0, 0.12);
+  overflow-x: auto;
+  scrollbar-width: none;
+  flex-shrink: 0;
+}
+
+.modalTabsBar::-webkit-scrollbar {
+  display: none;
+}
+
+.modalTabBtn {
+  flex: 1 1 0;
+  min-width: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 10px 12px;
+  background: none;
+  border: none;
+  border-bottom: 2px solid transparent;
+  color: var(--muted);
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: color var(--transition-fast), border-color var(--transition-fast), background var(--transition-fast);
+}
+
+.modalTabBtn:hover {
+  color: var(--text);
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.modalTabBtnActive {
+  color: var(--text);
+  border-bottom-color: var(--primary);
+}
+
+.modalTabCount {
+  font-size: 0.7rem;
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--text);
+}
+
+/* Sessions Tab */
+.sessionsWrapper {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-md);
+}
+
+.sessionsSummaryBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--gap-xs);
+  padding: var(--gap-sm) var(--gap-md);
+  background: rgba(255, 255, 255, 0.02);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: var(--radius-md, 8px);
+}
+
+.sessionsSummaryTitle {
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  color: var(--text);
+}
+
+.sessionsSummaryDuration {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+  color: var(--primary);
+}
+
+.lastSessionRecap {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-xs);
+  padding: var(--gap-md);
+  background: rgba(222, 29, 106, 0.06);
+  border: 1px solid rgba(222, 29, 106, 0.22);
+  border-radius: var(--radius-md, 8px);
+}
+
+.lastSessionHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--gap-xs);
+}
+
+.lastSessionBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--primary);
+}
+
+.lastSessionMeta {
+  font-size: var(--font-size-xs);
+  color: var(--muted);
+}
+
+.sessionInputsGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--gap-sm);
+}
+
+.sessionField {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.sessionSyncCheckbox {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--font-size-xs);
+  color: var(--text);
+  cursor: pointer;
+  user-select: none;
+}
+
+.sessionSyncCheckbox input {
+  accent-color: var(--primary);
+  cursor: pointer;
+}
+
+.sessionCardBadges {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.sessionDateBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: var(--font-size-xs);
+  color: var(--muted);
+}
+
+.sessionEmptyNote {
+  margin: 0;
+  font-size: var(--font-size-xs);
+  color: var(--muted);
+  font-style: italic;
+}
+
+@media (max-width: 600px) {
+  .customHeader {
+    padding: var(--gap-sm) var(--gap-md);
+  }
+
+  .fields {
+    padding: var(--gap-md);
+    gap: var(--gap-md);
+  }
+
+  .modalTabsBar {
+    padding: var(--gap-xs) var(--gap-sm) 0;
+  }
+
+  .modalTabBtn {
+    padding: 9px 8px;
+    font-size: 0.8rem;
+    gap: 4px;
+  }
+
+  .sessionInputsGrid {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .sessionInputsGrid > :first-child {
+    grid-column: 1 / -1;
+  }
+}

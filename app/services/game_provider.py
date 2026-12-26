@@ -110,7 +110,7 @@ def search_games_on_rawg(query: str, db: Optional[Session] = None, page: int = 1
         return local_results
 
     # 2. Tentar IGDB (Twitch API)
-    igdb_results = search_games_on_igdb(query, limit=limit, offset=offset)
+    igdb_results = search_games_on_igdb(query, limit=limit, offset=offset, db=db)
     if igdb_results:
         seen_titles = {r["title"].lower().strip() for r in local_results}
         seen_ids = {
@@ -135,7 +135,7 @@ def search_games_on_rawg(query: str, db: Optional[Session] = None, page: int = 1
     # 3. Tentar RAWG com timeout curto (3s) se RAWG_API_KEY estiver configurado
     if RAWG_API_KEY:
         rawg_cache_key = build_cache_key(query.strip().lower(), page)
-        cached = get_cached("rawg.search", rawg_cache_key)
+        cached = get_cached("rawg.search", rawg_cache_key, db=db)
         if cached is not None:
             cached = [{**item, "source": "rawg"} for item in cached]
             if cached:
@@ -196,6 +196,7 @@ def search_games_on_rawg(query: str, db: Optional[Session] = None, page: int = 1
                 rawg_cache_key,
                 results,
                 ttl_seconds=3600 if results else 300,
+                db=db,
             )
             if results:
                 seen_titles = {r["title"].lower().strip() for r in local_results}
@@ -370,12 +371,12 @@ def get_weekly_releases_rawg(db: Optional[Session] = None) -> List[Dict]:
     from datetime import datetime, timezone
 
     cache_key = build_cache_key(datetime.now(timezone.utc).date().isoformat())
-    cached = get_cached("games.weekly", cache_key)
+    cached = get_cached("games.weekly", cache_key, db=db)
     if cached is not None:
         return cached
 
     # 1. Tentar IGDB
-    igdb_releases = get_weekly_releases_igdb()
+    igdb_releases = get_weekly_releases_igdb(db=db)
     if igdb_releases:
         return igdb_releases
 
@@ -434,7 +435,7 @@ def get_weekly_releases_rawg(db: Optional[Session] = None) -> List[Dict]:
 
             results.sort(key=lambda x: x["release_date"])
             final_results = results[:10]
-            set_cached("games.weekly", cache_key, final_results, ttl_seconds=6 * 3600)
+            set_cached("games.weekly", cache_key, final_results, ttl_seconds=6 * 3600, db=db)
             return final_results
         except Exception as e:
             logger.warning(f"Erro ao buscar lançamentos no RAWG: {e}")

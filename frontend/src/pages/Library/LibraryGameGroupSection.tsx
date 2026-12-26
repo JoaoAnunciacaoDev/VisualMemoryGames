@@ -1,4 +1,5 @@
 import { ChevronDown, ChevronRight } from 'lucide-react';
+import { useI18n } from '@/i18n/useI18n';
 import type { LibraryGame } from '@/types';
 import LibraryGameGrid from './LibraryGameGrid';
 import styles from './Library.module.css';
@@ -18,13 +19,14 @@ export default function LibraryGameGroupSection({
   onToggle,
   onSelectGame,
 }: Props) {
+  const { tr, translateStatus } = useI18n();
   return (
     <section className={styles.statusGroup}>
       <button
         type="button"
         className={`${styles.statusGroupTitle} ${!collapsed ? styles.statusGroupTitleExpanded : ''}`}
         onClick={onToggle}
-        title="Clique para expandir/recolher"
+        title={tr('Clique para expandir/recolher', 'Click to expand/collapse')}
         aria-expanded={!collapsed}
       >
         {collapsed ? (
@@ -32,7 +34,7 @@ export default function LibraryGameGroupSection({
         ) : (
           <ChevronDown aria-hidden="true" size={16} />
         )}
-        {label} ({games.length})
+        {translateStatus(label)} ({games.length})
       </button>
       {!collapsed && <LibraryGameGrid games={games} onSelectGame={onSelectGame} />}
     </section>

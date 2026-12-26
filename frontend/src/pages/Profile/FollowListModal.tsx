@@ -3,6 +3,7 @@ import { X } from 'lucide-react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import { useAuth } from '@/hooks/useAuth';
+import { useI18n } from '@/i18n/useI18n';
 import styles from './FollowListModal.module.css';
 import { Loader } from '@/components/Shared';
 import {
@@ -19,6 +20,7 @@ interface FollowListModalProps {
 }
 
 const FollowListModal: React.FC<FollowListModalProps> = ({ userId, type, onClose }) => {
+  const { tr } = useI18n();
   const queryClient = useQueryClient();
   const usersQuery = useQuery(followListQuery(userId, type));
   const users = usersQuery.data ?? [];
@@ -48,7 +50,7 @@ const FollowListModal: React.FC<FollowListModalProps> = ({ userId, type, onClose
     navigate({ to: '/profile/$userId', params: { userId: username } });
   };
 
-  const title = type === 'followers' ? 'Seguidores' : 'Seguindo';
+  const title = type === 'followers' ? tr('Seguidores', 'Followers') : tr('Seguindo', 'Following');
 
   return (
     <div className={styles.modalOverlay} onClick={onClose}>
@@ -65,7 +67,7 @@ const FollowListModal: React.FC<FollowListModalProps> = ({ userId, type, onClose
             type="button"
             className={styles.closeButton}
             onClick={onClose}
-            aria-label="Fechar lista"
+            aria-label={tr('Fechar lista', 'Close list')}
           >
             <X aria-hidden="true" size={20} />
           </button>
@@ -75,9 +77,9 @@ const FollowListModal: React.FC<FollowListModalProps> = ({ userId, type, onClose
           {usersQuery.isPending ? (
             <Loader minHeight="200px" />
           ) : usersQuery.isError ? (
-            <div className={styles.error}>Não foi possível carregar a lista.</div>
+            <div className={styles.error}>{tr('Não foi possível carregar a lista.', 'Could not load the list.')}</div>
           ) : users.length === 0 ? (
-            <div className={styles.empty}>Nenhum usuário encontrado.</div>
+            <div className={styles.empty}>{tr('Nenhum usuário encontrado.', 'No users found.')}</div>
           ) : (
             <div className={styles.userList}>
               {users.map(u => (
@@ -86,7 +88,7 @@ const FollowListModal: React.FC<FollowListModalProps> = ({ userId, type, onClose
                     type="button"
                     className={styles.userInfo}
                     onClick={() => handleUserClick(u.username)}
-                    aria-label={`Abrir perfil de ${u.username}`}
+                    aria-label={`${tr('Abrir perfil de', 'Open profile of')} ${u.username}`}
                   >
                     <div className={styles.userAvatar}>
                       {u.username.charAt(0).toUpperCase()}
@@ -94,7 +96,7 @@ const FollowListModal: React.FC<FollowListModalProps> = ({ userId, type, onClose
                     <div className={styles.userDetails}>
                       <span className={styles.username}>{u.username}</span>
                       <span className={styles.followCounts}>
-                        {u.followers_count} seguidores • {u.following_count} seguindo
+                        {u.followers_count} {tr('seguidores', 'followers')} • {u.following_count} {tr('seguindo', 'following')}
                       </span>
                     </div>
                   </button>
@@ -103,7 +105,7 @@ const FollowListModal: React.FC<FollowListModalProps> = ({ userId, type, onClose
                       className={`${styles.followButton} ${u.is_following ? styles.following : ''}`}
                       onClick={() => handleFollowToggle(u.id, u.is_following)}
                     >
-                      {u.is_following ? 'Seguindo' : 'Seguir'}
+                      {u.is_following ? tr('Seguindo', 'Following') : tr('Seguir', 'Follow')}
                     </button>
                   )}
                 </div>

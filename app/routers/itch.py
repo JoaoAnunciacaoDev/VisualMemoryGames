@@ -17,6 +17,8 @@ from app.models.user_game import UserGame
 from app.security import get_current_user
 from app.services.custom_list_service import cleanup_empty_auto_lists
 from app.services.itch import ItchService
+from app.services.job_service import CATALOG_METADATA_ENRICH, enqueue_job
+from app.services.library_service import delete_stored_files_batch, delete_user_games_bulk
 from app.services.secret_storage import SecretDecryptionError, decrypt_secret, encrypt_secret
 
 router = APIRouter(prefix="/users/me/itch", tags=["Itch Integration"])
@@ -124,25 +126,31 @@ async def disconnect_itch_account(
             status_code=status.HTTP_404_NOT_FOUND, detail="Conta itch.io não encontrada."
         )
 
+    files_to_delete: list[str] = []
     if delete_games:
-        # Pega os IDs de todos os jogos daquela loja específicos do usuário
-        # Aqui, poderíamos buscar todos os jogos que possuem a plataforma itch.io (STORE='ITCH')
-        # Para simplificar, assumiremos que jogos vindos da itch têm store='ITCH'
-        itch_games = (
-            db.query(UserGame)
+        target_rows = (
+            db.query(UserGame.id, UserGame.game_id)
             .filter(
                 UserGame.user_id == current_user.id,
                 UserGame.store == "ITCH",
             )
             .all()
         )
-        for ug in itch_games:
-            db.delete(ug)
-
-        cleanup_empty_auto_lists(current_user.id, db)
+        files_to_delete = delete_user_games_bulk(
+            db,
+            user_id=str(current_user.id),
+            user_game_ids=[row[0] for row in target_rows],
+            game_ids=[row[1] for row in target_rows],
+        )
 
     db.delete(account)
     db.commit()
+
+    if files_to_delete:
+        await run_in_threadpool(delete_stored_files_batch, files_to_delete)
+
+    if delete_games:
+        cleanup_empty_auto_lists(current_user.id, db)
 
     return {"message": "Conta itch.io desconectada com sucesso."}
 
@@ -238,8 +246,17 @@ def _persist_itch_games(account: ItchAccount, all_items: list, db: Session) -> d
 
     new_games_count = 0
     updated_games_count = 0
+    missing_metadata_game_ids: list[str] = []
     for external_id, game_data in deduplicated.items():
         game_db = games_by_external_id[external_id]
+        if (
+            not game_db.cover_url
+            or not game_db.genres
+            or game_db.genres == []
+            or game_db.genres == "[]"
+            or not game_db.release_year
+        ):
+            missing_metadata_game_ids.append(str(game_db.id))
         user_game = user_games.get(game_db.id)
 
         if not user_game:
@@ -261,9 +278,15 @@ def _persist_itch_games(account: ItchAccount, all_items: list, db: Session) -> d
                 )
             )
         else:
+            has_changes = False
             if not user_game.store:
                 user_game.store = "ITCH"
-            updated_games_count += 1
+                has_changes = True
+            if not game_db.cover_url and game_data.get("cover_url"):
+                game_db.cover_url = game_data.get("cover_url")
+                has_changes = True
+            if has_changes:
+                updated_games_count += 1
 
     account.last_sync_at = datetime.now(timezone.utc)
     try:
@@ -271,6 +294,15 @@ def _persist_itch_games(account: ItchAccount, all_items: list, db: Session) -> d
     except Exception:
         db.rollback()
         raise
+
+    if missing_metadata_game_ids:
+        enqueue_job(
+            db,
+            user_id=str(account.user_id),
+            job_type=CATALOG_METADATA_ENRICH,
+            payload={"game_ids": list(dict.fromkeys(missing_metadata_game_ids))},
+            idempotency_key=f"catalog-metadata:{account.user_id}",
+        )
 
     return {
         "new_games_count": new_games_count,

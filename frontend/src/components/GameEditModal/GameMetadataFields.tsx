@@ -1,5 +1,6 @@
 import { useState, type KeyboardEvent } from 'react';
 import { Plus, X } from 'lucide-react';
+import { useI18n } from '@/i18n/useI18n';
 import { STANDARD_GENRES } from '@/utils/genres';
 import { STANDARD_PLATFORMS } from '@/utils/platforms';
 import styles from './GameEditModal.module.css';
@@ -23,6 +24,7 @@ interface TagSelectorProps {
 }
 
 function TagSelector({ field, title, singularLabel, values, options, editable, editing, disabled, onToggle, onChange }: TagSelectorProps) {
+  const { tr } = useI18n();
   const [search, setSearch] = useState('');
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const customOptions = values.filter((value) => !options.some((option) => option.id === value));
@@ -80,7 +82,7 @@ function TagSelector({ field, title, singularLabel, values, options, editable, e
             )}
           </span>
         ))}
-        {editable && <button type="button" className={styles.addTagButton} onClick={(event) => { event.stopPropagation(); onToggle(field); }}><Plus aria-hidden="true" size={14} /> Adicionar</button>}
+        {editable && <button type="button" className={styles.addTagButton} onClick={(event) => { event.stopPropagation(); onToggle(field); }}><Plus aria-hidden="true" size={14} /> {tr('Adicionar', 'Add')}</button>}
       </div>
 
       {editing && editable && (
@@ -93,7 +95,7 @@ function TagSelector({ field, title, singularLabel, values, options, editable, e
         >
           <input
             type="text"
-            placeholder={`Pesquisar ou adicionar ${singularLabel}...`}
+            placeholder={`${tr('Pesquisar ou adicionar', 'Search or add')} ${singularLabel}...`}
             className={styles.tagSearchInput}
             value={search}
             onChange={(event) => setSearch(event.target.value)}
@@ -106,7 +108,7 @@ function TagSelector({ field, title, singularLabel, values, options, editable, e
               }
             }}
             disabled={disabled}
-            aria-label={`Pesquisar ou adicionar ${singularLabel}`}
+            aria-label={`${tr('Pesquisar ou adicionar', 'Search or add')} ${singularLabel}`}
             autoFocus
           />
           {dropdownOpen && (filteredOptions.length > 0 || showCustomOption) && (
@@ -115,7 +117,7 @@ function TagSelector({ field, title, singularLabel, values, options, editable, e
                 <button key={option.id} type="button" className={styles.dropdownItem} onMouseDown={() => addValue(option.id)}>{option.label}</button>
               ))}
               {showCustomOption && (
-                <button type="button" className={`${styles.dropdownItem} ${styles.customItem}`} onMouseDown={() => addValue(search)}><Plus aria-hidden="true" size={14} /> Adicionar &quot;{search.trim()}&quot;</button>
+                <button type="button" className={`${styles.dropdownItem} ${styles.customItem}`} onMouseDown={() => addValue(search)}><Plus aria-hidden="true" size={14} /> {tr('Adicionar', 'Add')} &quot;{search.trim()}&quot;</button>
               )}
             </div>
           )}
@@ -137,10 +139,11 @@ interface Props {
 }
 
 export default function GameMetadataFields(props: Props) {
+  const { tr } = useI18n();
   return (
     <div className={styles.platformsAndGenresRow}>
-      <TagSelector field="platforms" title="Plataformas" singularLabel="plataforma" values={props.platforms} options={STANDARD_PLATFORMS} editable={props.editable} editing={props.activeEditField === 'platforms'} disabled={props.disabled} onToggle={props.onToggleEditField} onChange={props.onPlatformsChange} />
-      <TagSelector field="genres" title="Gêneros" singularLabel="gênero" values={props.genres} options={STANDARD_GENRES} editable={props.editable} editing={props.activeEditField === 'genres'} disabled={props.disabled} onToggle={props.onToggleEditField} onChange={props.onGenresChange} />
+      <TagSelector field="platforms" title={tr('Plataformas', 'Platforms')} singularLabel={tr('plataforma', 'platform')} values={props.platforms} options={STANDARD_PLATFORMS} editable={props.editable} editing={props.activeEditField === 'platforms'} disabled={props.disabled} onToggle={props.onToggleEditField} onChange={props.onPlatformsChange} />
+      <TagSelector field="genres" title={tr('Gêneros', 'Genres')} singularLabel={tr('gênero', 'genre')} values={props.genres} options={STANDARD_GENRES} editable={props.editable} editing={props.activeEditField === 'genres'} disabled={props.disabled} onToggle={props.onToggleEditField} onChange={props.onGenresChange} />
     </div>
   );
 }

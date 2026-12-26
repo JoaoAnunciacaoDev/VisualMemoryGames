@@ -1,6 +1,7 @@
 import { Link } from '@tanstack/react-router';
 import { Plus } from 'lucide-react';
 import { Button, Input } from '@/components/Shared';
+import { useI18n } from '@/i18n/useI18n';
 import styles from '@/pages/TierListEditor/TierListEditor.module.css';
 
 interface Props {
@@ -28,6 +29,7 @@ export default function TierListEditorHeader({
   isOwner,
   ownerUsername,
 }: Props) {
+  const { tr } = useI18n();
   return (
     <div className={styles.header}>
       {isOwner ? (
@@ -50,7 +52,7 @@ export default function TierListEditorHeader({
           <h2 className={styles.title}>{title}</h2>
           {ownerUsername && (
             <span className={styles.ownerText}>
-              Criada por <Link to="/profile/$userId" params={{ userId: ownerUsername }}>@{ownerUsername}</Link>
+              {tr('Criada por', 'Created by')} <Link to="/profile/$userId" params={{ userId: ownerUsername }}>@{ownerUsername}</Link>
             </span>
           )}
         </div>
@@ -63,14 +65,14 @@ export default function TierListEditorHeader({
             className={styles.privacyButton}
             onClick={onTogglePrivacy}
           >
-            {isPublic ? 'Público' : 'Privado'}
+            {isPublic ? tr('Público', 'Public') : tr('Privado', 'Private')}
           </Button>
           <Button
             variant="primary"
             className={styles.addGameButton}
             onClick={onAddGame}
           >
-            <Plus aria-hidden="true" size={16} /> Adicionar Jogo
+            <Plus aria-hidden="true" size={16} /> {tr('Adicionar Jogo', 'Add Game')}
           </Button>
         </div>
       )}

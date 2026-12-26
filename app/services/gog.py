@@ -150,7 +150,13 @@ class GogService:
                         ),
                     )
                 if first_res.status_code != 200:
-                    return []
+                    raise HTTPException(
+                        status_code=status.HTTP_502_BAD_GATEWAY,
+                        detail=(
+                            f"Não foi possível consultar a biblioteca do GOG "
+                            f"(HTTP {first_res.status_code}). Tente novamente em instantes."
+                        ),
+                    )
                 first_data = first_res.json()
             except HTTPException:
                 raise

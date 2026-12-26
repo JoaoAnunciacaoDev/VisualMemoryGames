@@ -24,7 +24,13 @@ FAILED = "failed"
 GOG_ACCOUNT_SYNC = "gog.account.sync"
 STEAM_METADATA_ENRICH = "steam.metadata.enrich"
 EPIC_METADATA_ENRICH = "epic.metadata.enrich"
-SUPPORTED_JOB_TYPES = {GOG_ACCOUNT_SYNC, STEAM_METADATA_ENRICH, EPIC_METADATA_ENRICH}
+CATALOG_METADATA_ENRICH = "catalog.metadata.enrich"
+SUPPORTED_JOB_TYPES = {
+    GOG_ACCOUNT_SYNC,
+    STEAM_METADATA_ENRICH,
+    EPIC_METADATA_ENRICH,
+    CATALOG_METADATA_ENRICH,
+}
 
 db_session_maker = SessionLocal
 _worker_task: asyncio.Task | None = None
@@ -174,10 +180,10 @@ async def _dispatch_job(job: SyncJob) -> dict[str, Any]:
         )
         return result or {}
 
-    if job.job_type == EPIC_METADATA_ENRICH:
-        from app.routers.epic import enrich_games_metadata_in_background
+    if job.job_type in (EPIC_METADATA_ENRICH, CATALOG_METADATA_ENRICH):
+        from app.services.metadata_enrichment import enrich_catalog_games_in_background
 
-        result = await enrich_games_metadata_in_background(
+        result = await enrich_catalog_games_in_background(
             [str(value) for value in payload.get("game_ids", [])]
         )
         return result or {}

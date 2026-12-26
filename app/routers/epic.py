@@ -1,4 +1,3 @@
-import asyncio
 import logging
 from typing import List
 
@@ -9,16 +8,15 @@ from sqlalchemy.orm import Session
 
 from app.database import SessionLocal, get_db
 from app.models.activity import Activity
-from app.models.custom_lists import CustomList, custom_list_games
 from app.models.game import Game
-from app.models.tierlist import TierCategory, TierItem, TierList
 from app.models.user import User
 from app.models.user_game import UserGame
 from app.security import get_current_user
 from app.services.custom_list_service import cleanup_empty_auto_lists
-from app.services.game_provider import RAWG_API_KEY, search_games_on_rawg
 from app.services.igdb_service import search_games_on_igdb
 from app.services.job_service import EPIC_METADATA_ENRICH, enqueue_job
+from app.services.library_service import delete_stored_files_batch, delete_user_games_bulk
+from app.services.metadata_enrichment import enrich_catalog_games_in_background
 
 router = APIRouter(prefix="/users/me/epic", tags=["Epic Games Integration"])
 logger = logging.getLogger("visualmemory.epic")
@@ -36,84 +34,11 @@ class EpicImportResponse(BaseModel):
 
 
 async def enrich_games_metadata_in_background(game_ids: List[str]):
-    """Busca capas, gêneros e detalhes de jogos a partir do título
-    via IGDB/RAWG em segundo plano.
-    """
-    if not game_ids:
-        return {"updated_count": 0}
-
-    updated_count = 0
-    failures = 0
-
-    db = db_session_maker()
-    try:
-        games = db.query(Game).filter(Game.id.in_(game_ids)).all()
-        candidates = [
-            (game.id, game.title)
-            for game in games
-            if (
-                not game.cover_url
-                or not game.genres
-                or game.genres == []
-                or game.genres == "[]"
-                or not game.release_year
-            )
-        ]
-    finally:
-        db.close()
-
-    for game_id, title in candidates:
-        # Busca metadados fora da sessão do banco
-        found_data = None
-        try:
-            # 1. Tenta IGDB
-            igdb_results = await asyncio.to_thread(search_games_on_igdb, title, limit=1)
-            if igdb_results:
-                found_data = igdb_results[0]
-            elif RAWG_API_KEY:
-                # 2. Tenta RAWG
-                rawg_results = await asyncio.to_thread(search_games_on_rawg, title, page=1)
-                if rawg_results:
-                    found_data = rawg_results[0]
-        except Exception as e:
-            logger.warning("Erro ao buscar metadados para '%s': %s", title, e)
-            failures += 1
-            continue
-
-        if found_data:
-            db = db_session_maker()
-            try:
-                game = db.query(Game).filter(Game.id == game_id).first()
-                if game:
-                    if not game.cover_url and found_data.get("cover_url"):
-                        game.cover_url = found_data["cover_url"]
-                    if (
-                        not game.genres or game.genres == [] or game.genres == "[]"
-                    ) and found_data.get("genres"):
-                        game.genres = found_data["genres"]
-                    if not game.release_year and found_data.get("release_year"):
-                        game.release_year = found_data["release_year"]
-                    if game.external_id is None and found_data.get("external_id") is not None:
-                        existing_ext = (
-                            db.query(Game)
-                            .filter(Game.external_id == found_data["external_id"])
-                            .first()
-                        )
-                        if not existing_ext:
-                            game.external_id = found_data["external_id"]
-                    db.commit()
-                    updated_count += 1
-            except Exception as e:
-                logger.exception("Erro ao salvar metadados para '%s': %s", title, e)
-                failures += 1
-            finally:
-                db.close()
-
-        # Intervalo para respeitar rate limits das APIs externas
-        await asyncio.sleep(0.5)
-    if failures:
-        raise RuntimeError(f"Falha ao enriquecer {failures} jogo(s) da Epic")
-    return {"updated_count": updated_count}
+    """Busca capas, gêneros e detalhes de jogos via IGDB em lotes."""
+    return await enrich_catalog_games_in_background(
+        game_ids,
+        search_fn=search_games_on_igdb,
+    )
 
 
 @router.post(
@@ -302,37 +227,26 @@ def remove_epic_games(
     Remove todos os jogos associados à Epic Games da biblioteca do usuário.
     Limpa referências em listas personalizadas, tierlists e listas automáticas.
     """
-    epic_user_games_query = db.query(UserGame).filter(
-        UserGame.user_id == current_user.id,
-        UserGame.store == "EPIC",
+    epic_rows = (
+        db.query(UserGame.id, UserGame.game_id)
+        .filter(
+            UserGame.user_id == current_user.id,
+            UserGame.store == "EPIC",
+        )
+        .all()
     )
-    epic_games = epic_user_games_query.all()
-    removed_count = len(epic_games)
+    removed_count = len(epic_rows)
 
     if removed_count > 0:
-        game_ids = [ug.game_id for ug in epic_games]
-
-        # Deleta associações em listas personalizadas
-        db.execute(
-            custom_list_games.delete().where(
-                custom_list_games.c.game_id.in_(game_ids),
-                custom_list_games.c.custom_list_id.in_(
-                    db.query(CustomList.id).filter(CustomList.user_id == current_user.id)
-                ),
-            )
+        files_to_delete = delete_user_games_bulk(
+            db,
+            user_id=str(current_user.id),
+            user_game_ids=[row[0] for row in epic_rows],
+            game_ids=[row[1] for row in epic_rows],
         )
-
-        # Deleta itens em Tier Lists
-        db.query(TierItem).filter(
-            TierItem.game_id.in_(game_ids),
-            TierItem.category_id.in_(
-                db.query(TierCategory.id).join(TierList).filter(TierList.user_id == current_user.id)
-            ),
-        ).delete(synchronize_session=False)
-
-        # Deleta os registros em UserGame
-        epic_user_games_query.delete(synchronize_session=False)
         db.commit()
+        if files_to_delete:
+            delete_stored_files_batch(files_to_delete)
 
         cleanup_empty_auto_lists(current_user.id, db)
 

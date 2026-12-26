@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { I18nContext } from './I18nContext';
+import { I18nContext, translateDomainLabel } from './I18nContext';
 import { dictionaries, type Locale, type TranslationKey } from './translations';
 
 const STORAGE_KEY = 'visualmemory-locale';
@@ -40,16 +40,28 @@ export function I18nProvider({ children }: { children: ReactNode }) {
     [locale],
   );
 
+  const tr = useCallback(
+    (pt: string, en: string) => (locale === 'en' ? en : pt),
+    [locale],
+  );
+
+  const translateStatus = useCallback(
+    (status: string) => translateDomainLabel(status, locale),
+    [locale],
+  );
+
   const value = useMemo(
     () => ({
       locale,
       setLocale,
       toggleLocale,
       t,
+      tr,
+      translateStatus,
       steamLanguage: (locale === 'en' ? 'english' : 'brazilian') as 'brazilian' | 'english',
       excalidrawLangCode: (locale === 'en' ? 'en' : 'pt-BR') as 'pt-BR' | 'en',
     }),
-    [locale, setLocale, toggleLocale, t],
+    [locale, setLocale, toggleLocale, t, tr, translateStatus],
   );
 
   return <I18nContext.Provider value={value}>{children}</I18nContext.Provider>;

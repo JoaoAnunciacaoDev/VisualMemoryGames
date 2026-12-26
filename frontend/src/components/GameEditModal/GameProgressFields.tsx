@@ -1,6 +1,7 @@
 import type { KeyboardEvent } from 'react';
 import { Ban, BookOpen, CheckCircle2, Clock3, Gamepad2, Pause, Target, Trophy, type LucideIcon } from 'lucide-react';
 import { STORE_OPTIONS } from '@/types/enums';
+import { useI18n } from '@/i18n/useI18n';
 import type { UpdateLibraryGame } from '@/types/updateGame';
 import styles from './GameEditModal.module.css';
 
@@ -38,9 +39,10 @@ const activateOnKeyboard = (event: KeyboardEvent, action: () => void) => {
 };
 
 export default function GameProgressFields({ form, canReview, activeEditField, disabled, onToggleEditField, onStatusChange, onFieldChange }: Props) {
+  const { tr, translateStatus } = useI18n();
   return (
     <div className={styles.statusSection}>
-      <span className={styles.statusSectionLabel}>Status</span>
+      <span className={styles.statusSectionLabel}>{tr('Status', 'Status')}</span>
       <div className={styles.statusButtonsGrid}>
         {statusOptions.map((option) => {
           const Icon = option.icon;
@@ -55,7 +57,7 @@ export default function GameProgressFields({ form, canReview, activeEditField, d
               aria-pressed={selected}
             >
               <span className={styles.statusBtnIcon}><Icon aria-hidden="true" /></span>
-              <span className={styles.statusBtnName}>{option.name}</span>
+              <span className={styles.statusBtnName}>{translateStatus(option.name)}</span>
             </button>
           );
         })}
@@ -69,9 +71,9 @@ export default function GameProgressFields({ form, canReview, activeEditField, d
           onKeyDown={(event) => activateOnKeyboard(event, () => onToggleEditField('store'))}
           role="button"
           tabIndex={0}
-          aria-label="Editar loja"
+          aria-label={tr('Editar loja', 'Edit store')}
         >
-          <span className={styles.fieldBlockLabel}>Loja</span>
+          <span className={styles.fieldBlockLabel}>{tr('Loja', 'Store')}</span>
           {activeEditField === 'store' ? (
             <select
               className={styles.gridSelect}
@@ -82,13 +84,13 @@ export default function GameProgressFields({ form, canReview, activeEditField, d
               }}
               onClick={(event) => event.stopPropagation()}
               disabled={disabled}
-              aria-label="Loja"
+              aria-label={tr('Loja', 'Store')}
               autoFocus
             >
-              <option value="">Selecione...</option>
-              {STORE_OPTIONS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+              <option value="">{tr('Selecione...', 'Select...')}</option>
+              {STORE_OPTIONS.map((option) => <option key={option.value} value={option.value}>{translateStatus(option.label)}</option>)}
             </select>
-          ) : <div className={styles.gridTextValue}>{STORE_OPTIONS.find((option) => option.value === form.store)?.label || 'Não informada'}</div>}
+          ) : <div className={styles.gridTextValue}>{translateStatus(STORE_OPTIONS.find((option) => option.value === form.store)?.label || tr('Não informada', 'Not set'))}</div>}
         </div>
 
         {canReview && (
@@ -98,9 +100,9 @@ export default function GameProgressFields({ form, canReview, activeEditField, d
             onKeyDown={(event) => activateOnKeyboard(event, () => onToggleEditField('hours_played'))}
             role="button"
             tabIndex={0}
-            aria-label="Editar horas jogadas"
+            aria-label={tr('Editar horas jogadas', 'Edit hours played')}
           >
-            <span className={styles.fieldBlockLabel}><Clock3 aria-hidden="true" size={15} /> Horas jogadas</span>
+            <span className={styles.fieldBlockLabel}><Clock3 aria-hidden="true" size={15} /> {tr('Horas jogadas', 'Hours played')}</span>
             {activeEditField === 'hours_played' ? (
               <input
                 type="number"
@@ -116,10 +118,10 @@ export default function GameProgressFields({ form, canReview, activeEditField, d
                   if (event.key === 'Enter') onToggleEditField('hours_played');
                 }}
                 disabled={disabled}
-                aria-label="Horas jogadas"
+                aria-label={tr('Horas jogadas', 'Hours played')}
                 autoFocus
               />
-            ) : <div className={styles.gridTextValue}>{form.hours_played !== null && form.hours_played !== undefined ? `${form.hours_played}h` : 'Não informadas'}</div>}
+            ) : <div className={styles.gridTextValue}>{form.hours_played !== null && form.hours_played !== undefined ? `${form.hours_played}h` : tr('Não informadas', 'Not set')}</div>}
           </div>
         )}
       </div>

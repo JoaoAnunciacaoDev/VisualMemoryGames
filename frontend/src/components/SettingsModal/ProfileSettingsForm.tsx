@@ -29,17 +29,20 @@ export default function ProfileSettingsForm({
   onAchievementsPublicChange,
   onSubmit,
 }: ProfileSettingsFormProps) {
-  const { locale, setLocale, t } = useI18n();
+  const { locale, setLocale, t, tr } = useI18n();
 
   return (
     <form onSubmit={onSubmit} className={styles.form}>
       <p className={styles.helpText}>
-        Escolha um novo nome de usuário único para sua conta.
+        {tr(
+          'Escolha um novo nome de usuário único para sua conta.',
+          'Choose a new unique username for your account.',
+        )}
       </p>
       <label className={styles.label}>
-        Novo Nome de Usuário
+        {tr('Novo Nome de Usuário', 'New Username')}
         <Input
-          placeholder="Ex: novo_usuario"
+          placeholder={tr('Ex: novo_usuario', 'e.g. new_username')}
           value={username}
           onChange={(event) => onUsernameChange(event.target.value)}
           required
@@ -78,8 +81,10 @@ export default function ProfileSettingsForm({
           <span>{t('settings.publicProfile')}</span>
         </label>
         <p className={styles.helpTextSmall}>
-          Perfis públicos podem ser encontrados na aba Social e seus seguidores verão suas
-          atividades.
+          {tr(
+            'Perfis públicos podem ser encontrados na aba Social e seus seguidores verão suas atividades.',
+            'Public profiles can be found in the Social tab and your followers will see your activity.',
+          )}
         </p>
 
         <label className={styles.checkboxLabel}>

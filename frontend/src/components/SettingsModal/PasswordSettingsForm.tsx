@@ -1,5 +1,6 @@
 import type { FormEvent } from 'react';
 import { Button, Input } from '@/components/Shared';
+import { useI18n } from '@/i18n/useI18n';
 import styles from './SettingsModal.module.css';
 
 interface PasswordSettingsFormProps {
@@ -23,16 +24,20 @@ export default function PasswordSettingsForm({
   onConfirmPasswordChange,
   onSubmit,
 }: PasswordSettingsFormProps) {
+  const { tr } = useI18n();
   return (
     <form onSubmit={onSubmit} className={styles.form}>
       <p className={styles.helpText}>
-        Para sua segurança, informe sua senha atual para definir a nova senha forte.
+        {tr(
+          'Para sua segurança, informe sua senha atual para definir a nova senha forte.',
+          'For your security, enter your current password to set a new strong password.',
+        )}
       </p>
       <label className={styles.label}>
-        Senha Atual
+        {tr('Senha Atual', 'Current Password')}
         <Input
           type="password"
-          placeholder="Sua senha atual"
+          placeholder={tr('Sua senha atual', 'Your current password')}
           value={currentPassword}
           onChange={(event) => onCurrentPasswordChange(event.target.value)}
           required
@@ -40,10 +45,10 @@ export default function PasswordSettingsForm({
         />
       </label>
       <label className={styles.label}>
-        Nova Senha
+        {tr('Nova Senha', 'New Password')}
         <Input
           type="password"
-          placeholder="Nova senha forte"
+          placeholder={tr('Nova senha forte', 'New strong password')}
           value={newPassword}
           onChange={(event) => onNewPasswordChange(event.target.value)}
           required
@@ -51,10 +56,10 @@ export default function PasswordSettingsForm({
         />
       </label>
       <label className={styles.label}>
-        Confirmar Nova Senha
+        {tr('Confirmar Nova Senha', 'Confirm New Password')}
         <Input
           type="password"
-          placeholder="Repita a nova senha"
+          placeholder={tr('Repita a nova senha', 'Repeat the new password')}
           value={confirmPassword}
           onChange={(event) => onConfirmPasswordChange(event.target.value)}
           required
@@ -62,7 +67,7 @@ export default function PasswordSettingsForm({
         />
       </label>
       <Button type="submit" disabled={isSubmitting} fullWidth>
-        {isSubmitting ? 'Alterando...' : 'Alterar Senha'}
+        {isSubmitting ? tr('Alterando...', 'Updating...') : tr('Alterar Senha', 'Change Password')}
       </Button>
     </form>
   );

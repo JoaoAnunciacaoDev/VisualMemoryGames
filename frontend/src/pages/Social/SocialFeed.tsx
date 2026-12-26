@@ -1,5 +1,6 @@
 import { Loader } from '@/components/Shared';
 import type { Activity, RawgRelease } from '@/features/social/queries';
+import { useI18n } from '@/i18n/useI18n';
 import { formatDate } from '@/utils/date';
 import SocialActivityList from './SocialActivityList';
 import { PeriodFilters, SocialPagination } from './SocialControls';
@@ -21,6 +22,7 @@ export default function SocialFeed({
   onPeriodChange: (value: { month?: number; year?: number }) => void;
   onPageChange: (page: number) => void;
 }) {
+  const { tr } = useI18n();
   return (
     <div className={releases ? styles.feedLayout : styles.myActivitiesLayout}>
       <div className={styles.mainFeed}>
@@ -28,7 +30,15 @@ export default function SocialFeed({
           <h2>{title}</h2>
           <PeriodFilters month={month} year={year} disabled={loading} onChange={onPeriodChange} />
         </div>
-        {loading ? <Loader message={`Carregando ${title === 'Atividades Recentes' ? 'feed' : 'minhas atividades'}...`} /> : (
+        {loading ? (
+          <Loader
+            message={
+              title === tr('Atividades Recentes', 'Recent Activity')
+                ? tr('Carregando feed...', 'Loading feed...')
+                : tr('Carregando minhas atividades...', 'Loading my activity...')
+            }
+          />
+        ) : (
           <>
             <SocialActivityList activities={activities} emptyMessage={emptyMessage} />
             <SocialPagination currentPage={page} totalPages={totalPages} onChange={onPageChange} />
@@ -37,7 +47,7 @@ export default function SocialFeed({
       </div>
       {releases && (
         <aside className={styles.sidebarFeed}>
-          <h2>Lançamentos da Semana</h2>
+          <h2>{tr('Lançamentos da Semana', 'Weekly Releases')}</h2>
           {releases.map((release, index) => (
             <article key={`${release.title}-${index}`} className={styles.releaseCard}>
               {release.cover_url && <img src={release.cover_url} alt={release.title} className={styles.releaseCover} />}

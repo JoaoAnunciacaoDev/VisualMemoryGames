@@ -21,6 +21,7 @@ from app.security import get_current_user
 from app.services.custom_list_service import cleanup_empty_auto_lists, sync_auto_list
 from app.services.http_client import get_async_client
 from app.services.job_service import STEAM_METADATA_ENRICH, enqueue_job
+from app.services.library_service import delete_stored_files_batch, delete_user_games_bulk
 from app.services.steam import SteamService
 
 router = APIRouter(prefix="/users/me/steam", tags=["Steam Integration"])
@@ -139,7 +140,17 @@ async def connect_steam_account(
     db.refresh(new_account)
 
     # Sincroniza imediatamente os jogos da nova conta inline
-    await sync_single_account(new_account, db)
+    sync_result = await sync_single_account(new_account, db)
+    missing_ids = sync_result[2] if len(sync_result) > 2 else []
+    if missing_ids:
+        unique_appids = list(dict.fromkeys(missing_ids))
+        enqueue_job(
+            db,
+            user_id=str(current_user.id),
+            job_type=STEAM_METADATA_ENRICH,
+            payload={"appids": unique_appids},
+            idempotency_key=f"steam-metadata:{current_user.id}",
+        )
 
     return new_account
 
@@ -162,10 +173,8 @@ async def disconnect_steam_account(
             status_code=status.HTTP_404_NOT_FOUND, detail="Conta Steam não encontrada."
         )
 
+    files_to_delete: list[str] = []
     if delete_games:
-        from app.models.custom_lists import CustomList, custom_list_games
-        from app.models.tierlist import TierCategory, TierItem, TierList
-
         # Tenta obter os appids vinculados a essa conta Steam para remover apenas eles
         appids_to_remove = []
         try:
@@ -176,46 +185,34 @@ async def disconnect_steam_account(
             logger.warning("Erro ao obter jogos da Steam para remoção: %s", e)
 
         if appids_to_remove:
-            game_ids_query = db.query(Game.id).filter(Game.steam_appid.in_(appids_to_remove))
+            target_rows = (
+                db.query(UserGame.id, UserGame.game_id)
+                .join(Game)
+                .filter(
+                    UserGame.user_id == current_user.id,
+                    Game.steam_appid.in_(appids_to_remove),
+                )
+                .all()
+            )
         else:
-            game_ids_query = (
-                db.query(Game.id)
-                .join(UserGame)
+            target_rows = (
+                db.query(UserGame.id, UserGame.game_id)
                 .filter(UserGame.user_id == current_user.id, UserGame.store == "STEAM")
+                .all()
             )
 
-        # Deleta as associações em Custom Lists
-        db.execute(
-            custom_list_games.delete().where(
-                custom_list_games.c.game_id.in_(game_ids_query),
-                custom_list_games.c.custom_list_id.in_(
-                    db.query(CustomList.id).filter(CustomList.user_id == current_user.id)
-                ),
-            )
+        files_to_delete = delete_user_games_bulk(
+            db,
+            user_id=str(current_user.id),
+            user_game_ids=[row[0] for row in target_rows],
+            game_ids=[row[1] for row in target_rows],
         )
-
-        # Deleta os itens em Tier Lists
-        db.query(TierItem).filter(
-            TierItem.game_id.in_(game_ids_query),
-            TierItem.category_id.in_(
-                db.query(TierCategory.id).join(TierList).filter(TierList.user_id == current_user.id)
-            ),
-        ).delete(synchronize_session=False)
-
-        # Deleta os registros em UserGame (Biblioteca)
-        if appids_to_remove:
-            db.query(UserGame).filter(
-                UserGame.user_id == current_user.id,
-                UserGame.game_id.in_(game_ids_query),
-            ).delete(synchronize_session=False)
-        else:
-            db.query(UserGame).filter(
-                UserGame.user_id == current_user.id,
-                UserGame.store == "STEAM",
-            ).delete(synchronize_session=False)
 
     db.delete(account)
     db.commit()
+
+    if files_to_delete:
+        await run_in_threadpool(delete_stored_files_batch, files_to_delete)
 
     cleanup_empty_auto_lists(current_user.id, db)
 
@@ -223,46 +220,36 @@ async def disconnect_steam_account(
 
 
 async def fetch_game_genres_in_background(appids: List[int], user_id: str):
-    """Busca gêneros e ano de lançamento de uma lista de AppIDs da Steam em segundo plano."""
+    """Busca gêneros e ano de lançamento de uma lista de AppIDs da Steam em lotes."""
     updated_count = 0
-    failures = 0
+    not_found_count = 0
+    error_count = 0
+    batch_size = 15
     try:
         db = db_session_maker()
         try:
-            candidates = {
-                game.steam_appid: game
+            candidate_appids = [
+                game.steam_appid
                 for game in db.query(Game).filter(Game.steam_appid.in_(appids)).all()
                 if game.steam_appid is not None
                 and (not game.genres or game.genres == [] or game.genres == "[]")
-            }
+            ]
         finally:
             db.close()
 
-        details_by_appid = {}
-        client = get_async_client()
-        for appid in candidates:
-            try:
-                details = await steam_service.get_game_details(appid, client=client)
-                if details:
-                    details_by_appid[appid] = details
-                else:
-                    failures += 1
-            except Exception as e:
-                logger.warning("Erro ao buscar detalhes do appid %s: %s", appid, e)
-                failures += 1
-            await asyncio.sleep(1.5)
-
-        def persist_details() -> int:
+        def persist_batch(batch: dict[int, dict]) -> int:
+            if not batch:
+                return 0
             session = db_session_maker()
             try:
                 games = {
                     game.steam_appid: game
                     for game in session.query(Game)
-                    .filter(Game.steam_appid.in_(details_by_appid))
+                    .filter(Game.steam_appid.in_(list(batch.keys())))
                     .all()
                 }
                 persisted_count = 0
-                for appid, details in details_by_appid.items():
+                for appid, details in batch.items():
                     game = games.get(appid)
                     if not game:
                         continue
@@ -278,12 +265,37 @@ async def fetch_game_genres_in_background(appids: List[int], user_id: str):
             finally:
                 session.close()
 
-        updated_count = await run_in_threadpool(persist_details)
+        pending_batch: dict[int, dict] = {}
+        client = get_async_client()
+        for appid in candidate_appids:
+            try:
+                details = await steam_service.get_game_details(appid, client=client)
+                if details:
+                    pending_batch[appid] = details
+                else:
+                    not_found_count += 1
+            except Exception as e:
+                logger.warning("Erro ao buscar detalhes do appid %s: %s", appid, e)
+                error_count += 1
+
+            if len(pending_batch) >= batch_size:
+                updated_count += await run_in_threadpool(persist_batch, pending_batch)
+                pending_batch = {}
+
+            await asyncio.sleep(0.4)
+
+        if pending_batch:
+            updated_count += await run_in_threadpool(persist_batch, pending_batch)
     finally:
         ACTIVE_SYNC_USERS.discard(str(user_id))
-    if failures:
-        raise RuntimeError(f"Falha ao enriquecer {failures} jogo(s) da Steam")
-    return {"updated_count": updated_count}
+
+    if error_count > 0 and updated_count == 0 and not_found_count == 0:
+        raise RuntimeError(f"Falha ao enriquecer {error_count} jogo(s) da Steam")
+    return {
+        "updated_count": updated_count,
+        "not_found_count": not_found_count,
+        "error_count": error_count,
+    }
 
 
 @router.post("/sync", response_model=SyncResultResponse)
@@ -370,8 +382,65 @@ async def sync_single_account(account: SteamAccount, db: Session) -> tuple[int, 
     # Conjunto de appids jogados recentemente
     recent_appids = {g.get("appid") for g in recent_games if g.get("appid")}
 
-    # Busca as conquistas concorrentemente para todos os jogos com tempo de jogo
-    games_to_check = [g for g in steam_games if g.get("playtime_forever", 0) > 0]
+    # Carrega o estado atual do usuário no banco para evitar checar conquistas
+    # de centenas de jogos inalterados a cada sincronização (protege contra timeout no Render).
+    user_id = str(account.user_id)
+    steam_appids = [sg.get("appid") for sg in steam_games if sg.get("appid") is not None]
+
+    def load_existing_user_games() -> dict[int, tuple[str | None, float]]:
+        session = db_session_maker()
+        try:
+            existing_map: dict[int, tuple[str | None, float]] = {}
+            for index in range(0, len(steam_appids), 500):
+                chunk = steam_appids[index : index + 500]
+                rows = (
+                    session.query(Game.steam_appid, UserGame.status, UserGame.hours_played)
+                    .join(UserGame, UserGame.game_id == Game.id)
+                    .filter(
+                        UserGame.user_id == user_id,
+                        Game.steam_appid.in_(chunk),
+                    )
+                    .all()
+                )
+                for appid_val, ug_status, ug_hours in rows:
+                    if appid_val is not None:
+                        existing_map[int(appid_val)] = (ug_status, float(ug_hours or 0.0))
+            return existing_map
+        finally:
+            session.close()
+
+    existing_by_appid = await run_in_threadpool(load_existing_user_games)
+
+    # Só consulta conquistas para jogos jogados que são novos na biblioteca ou tiveram progresso
+    # (jogados recentemente ou horas aumentaram e ainda não estão marcados como Platinado).
+    games_to_check = []
+    for g in steam_games:
+        appid = g.get("appid")
+        playtime = g.get("playtime_forever", 0) or 0
+        if not appid or playtime <= 0:
+            continue
+        hours = round(playtime / 60, 1)
+        existing_entry = existing_by_appid.get(int(appid))
+        if existing_entry is None:
+            games_to_check.append(g)
+        else:
+            existing_status, existing_hours = existing_entry
+            if existing_status != "Platinado" and (
+                appid in recent_appids or hours > existing_hours
+            ):
+                games_to_check.append(g)
+
+    max_inline_checks = max(1, int(os.getenv("STEAM_INLINE_PLATINUM_LIMIT", "50")))
+    if len(games_to_check) > max_inline_checks:
+        games_to_check.sort(
+            key=lambda g: (
+                g.get("appid") in recent_appids,
+                g.get("playtime_forever", 0) or 0,
+            ),
+            reverse=True,
+        )
+        games_to_check = games_to_check[:max_inline_checks]
+
     platinized_game_dates = {}
 
     concurrency = max(1, min(5, int(os.getenv("STEAM_SYNC_CONCURRENCY", "4"))))
@@ -387,8 +456,9 @@ async def sync_single_account(account: SteamAccount, db: Session) -> tuple[int, 
             elif isinstance(plat_date, date) and not isinstance(plat_date, bool):
                 platinized_game_dates[appid] = plat_date
 
-    plat_tasks = [check_platinum(g["appid"]) for g in games_to_check]
-    await asyncio.gather(*plat_tasks)
+    if games_to_check:
+        plat_tasks = [check_platinum(g["appid"]) for g in games_to_check]
+        await asyncio.gather(*plat_tasks)
 
     def persist_sync() -> tuple[int, int, List[int]]:
         session = db_session_maker()

@@ -1,4 +1,5 @@
 import { useEffect, useState, type SyntheticEvent } from 'react';
+import { useI18n } from '@/i18n/useI18n';
 
 export interface AuthFormProps {
   onLogin: (username: string, password: string, rememberMe: boolean) => Promise<void>;
@@ -12,15 +13,8 @@ export interface AuthFormProps {
 
 export type AuthStep = 'login' | 'register' | 'verify' | 'reset_password_initiate' | 'reset_password_confirm';
 
-const STEP_CONTENT: Record<AuthStep, { title: string; toggle: string; submit: string }> = {
-  login: { title: 'Entrar no VisualMemory', toggle: 'Não tem conta? Registre-se', submit: 'Entrar' },
-  register: { title: 'Criar nova conta', toggle: 'Já tem conta? Faça login', submit: 'Enviar Código' },
-  verify: { title: 'Verificação de E-mail', toggle: 'Voltar para dados de cadastro', submit: 'Confirmar Código' },
-  reset_password_initiate: { title: 'Recuperar Senha', toggle: 'Voltar para o login', submit: 'Enviar Código' },
-  reset_password_confirm: { title: 'Redefinir Senha', toggle: 'Voltar para envio de e-mail', submit: 'Redefinir Senha' },
-};
-
 export function useAuthForm(actions: AuthFormProps) {
+  const { tr } = useI18n();
   const [step, setStep] = useState<AuthStep>('login');
   const [username, setUsername] = useState('');
   const [email, setEmail] = useState('');
@@ -73,9 +67,17 @@ export function useAuthForm(actions: AuthFormProps) {
     });
   };
 
+  const stepContent: Record<AuthStep, { title: string; toggle: string; submit: string }> = {
+    login: { title: tr('Entrar no VisualMemory', 'Sign in to VisualMemory'), toggle: tr('Não tem conta? Registre-se', "Don't have an account? Sign up"), submit: tr('Entrar', 'Sign In') },
+    register: { title: tr('Criar nova conta', 'Create new account'), toggle: tr('Já tem conta? Faça login', 'Already have an account? Sign in'), submit: tr('Enviar Código', 'Send Code') },
+    verify: { title: tr('Verificação de E-mail', 'Email Verification'), toggle: tr('Voltar para dados de cadastro', 'Back to sign up details'), submit: tr('Confirmar Código', 'Verify Code') },
+    reset_password_initiate: { title: tr('Recuperar Senha', 'Reset Password'), toggle: tr('Voltar para o login', 'Back to sign in'), submit: tr('Enviar Código', 'Send Code') },
+    reset_password_confirm: { title: tr('Redefinir Senha', 'Set New Password'), toggle: tr('Voltar para envio de e-mail', 'Back to email step'), submit: tr('Redefinir Senha', 'Reset Password') },
+  };
+
   return {
     step, setStep, username, setUsername, email, setEmail, password, setPassword,
     code, setCode, rememberMe, setRememberMe, isSubmitting, resendCooldown,
-    content: STEP_CONTENT[step], submit, resendCode, toggleMode,
+    content: stepContent[step], submit, resendCode, toggleMode,
   };
 }

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Star } from 'lucide-react';
 import Button from '@/components/Shared/Button/Button';
 import ConfirmModal from '@/components/Shared/ConfirmModal/ConfirmModal';
+import { useI18n } from '@/i18n/useI18n';
 import styles from './GameEditModal.module.css';
 import ReviewMarkdown from './ReviewMarkdown';
 import type { GameReviewsController } from './useGameReviews';
@@ -12,16 +13,17 @@ interface Props {
   disabled: boolean;
 }
 
-const formatReviewDate = (date: string) => new Date(date).toLocaleString('pt-BR', {
-  day: '2-digit',
-  month: '2-digit',
-  year: 'numeric',
-  hour: '2-digit',
-  minute: '2-digit',
-});
-
 export default function GameReviewsSection({ controller, rating, disabled }: Props) {
+  const { locale, tr } = useI18n();
   const [reviewIdToDelete, setReviewIdToDelete] = useState<string | null>(null);
+
+  const formatReviewDate = (date: string) => new Date(date).toLocaleString(locale, {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
 
   const confirmDelete = async () => {
     if (!reviewIdToDelete) return;
@@ -32,40 +34,40 @@ export default function GameReviewsSection({ controller, rating, disabled }: Pro
   return (
     <div className={styles.reviewsWrapper}>
       <div id="review-form-anchor" className={styles.reviewFormBox}>
-        <h4 className={styles.reviewFormTitle}>{controller.editingReviewId ? 'Editar Avaliação' : 'Escrever Nova Avaliação'}</h4>
+        <h4 className={styles.reviewFormTitle}>{controller.editingReviewId ? tr('Editar Avaliação', 'Edit Review') : tr('Escrever Nova Avaliação', 'Write New Review')}</h4>
         <div className={styles.reviewFormRatingReadOnly}>
-          Nota vinculada:{' '}
+          {tr('Nota vinculada:', 'Linked rating:')}{' '}
           <strong className={styles.ratingHighlight}>
-            {rating !== null && rating !== undefined ? <><Star aria-hidden="true" size={14} /> {rating.toFixed(1)}/10</> : 'Sem nota'}
+            {rating !== null && rating !== undefined ? <><Star aria-hidden="true" size={14} /> {rating.toFixed(1)}/10</> : tr('Sem nota', 'No rating')}
           </strong>
         </div>
         <textarea
           className={`${styles.reviewTextarea} scrollbar-visualmemory`}
           value={controller.notes}
           onChange={(event) => controller.setNotes(event.target.value)}
-          placeholder="Escreva sua avaliação em Markdown (suporta negrito, listas, títulos)..."
+          placeholder={tr('Escreva sua avaliação em Markdown (suporta negrito, listas, títulos)...', 'Write your review in Markdown (supports bold, lists, headings)...')}
           rows={4}
           disabled={disabled}
         />
         <div className={styles.reviewFormActionButtons}>
           <Button variant="primary" onClick={() => void controller.save()} disabled={disabled || (rating === null && !controller.notes.trim())}>
-            {controller.editingReviewId ? 'Salvar Alterações' : 'Adicionar Avaliação'}
+            {controller.editingReviewId ? tr('Salvar Alterações', 'Save Changes') : tr('Adicionar Avaliação', 'Add Review')}
           </Button>
-          {controller.editingReviewId && <Button variant="ghost" onClick={controller.cancelEditing} disabled={disabled}>Cancelar</Button>}
+          {controller.editingReviewId && <Button variant="ghost" onClick={controller.cancelEditing} disabled={disabled}>{tr('Cancelar', 'Cancel')}</Button>}
         </div>
       </div>
 
       <div className={styles.reviewsHistoryHeader}>
-        <span className={styles.reviewsHistoryTitle}>Histórico de Notas e Comentários ({controller.reviews.length})</span>
+        <span className={styles.reviewsHistoryTitle}>{tr('Histórico de Notas e Comentários', 'Ratings & Reviews History')} ({controller.reviews.length})</span>
         <button type="button" className={styles.toggleHistoryBtn} onClick={() => controller.setShowHistory(!controller.showHistory)}>
-          {controller.showHistory ? 'Ocultar histórico' : 'Mostrar histórico'}
+          {controller.showHistory ? tr('Ocultar histórico', 'Hide history') : tr('Mostrar histórico', 'Show history')}
         </button>
       </div>
 
       {controller.showHistory && (
         <div className={styles.timelineList}>
-          {controller.isLoading ? <div className={styles.reviewsLoadingMessage}>Carregando avaliações...</div>
-            : controller.reviews.length === 0 ? <div className={styles.noReviewsMessage}>Nenhuma avaliação registrada ainda.</div>
+          {controller.isLoading ? <div className={styles.reviewsLoadingMessage}>{tr('Carregando avaliações...', 'Loading reviews...')}</div>
+            : controller.reviews.length === 0 ? <div className={styles.noReviewsMessage}>{tr('Nenhuma avaliação registrada ainda.', 'No reviews logged yet.')}</div>
               : (
                 <div className={styles.timelineContainer}>
                   {controller.reviews.map((review) => {
@@ -77,14 +79,14 @@ export default function GameReviewsSection({ controller, rating, disabled }: Pro
                         <div className={styles.timelinePoint} />
                         <div className={styles.timelineCard}>
                           <div className={styles.timelineCardHeader}>
-                            <div className={styles.timelineRatingBadge}>{review.rating !== null ? <><Star aria-hidden="true" size={14} /> {review.rating.toFixed(1)}/10</> : 'Sem nota'}</div>
+                            <div className={styles.timelineRatingBadge}>{review.rating !== null ? <><Star aria-hidden="true" size={14} /> {review.rating.toFixed(1)}/10</> : tr('Sem nota', 'No rating')}</div>
                             <div className={styles.timelineDate}>
-                              Avaliado em {createdAt}
-                              {isEdited && <span className={styles.editedTag} title={`Editado em ${updatedAt}`}>&nbsp;• (Editado em {updatedAt})</span>}
+                              {tr('Avaliado em', 'Reviewed on')} {createdAt}
+                              {isEdited && <span className={styles.editedTag} title={`${tr('Editado em', 'Edited on')} ${updatedAt}`}>&nbsp;• ({tr('Editado em', 'Edited on')} {updatedAt})</span>}
                             </div>
                             <div className={styles.timelineActions}>
-                              <button type="button" className={styles.timelineActionBtn} onClick={() => controller.startEditing(review)} disabled={disabled}>Editar</button>
-                              <button type="button" className={`${styles.timelineActionBtn} ${styles.timelineActionBtnDelete}`} onClick={() => setReviewIdToDelete(review.id)} disabled={disabled}>Excluir</button>
+                              <button type="button" className={styles.timelineActionBtn} onClick={() => controller.startEditing(review)} disabled={disabled}>{tr('Editar', 'Edit')}</button>
+                              <button type="button" className={`${styles.timelineActionBtn} ${styles.timelineActionBtnDelete}`} onClick={() => setReviewIdToDelete(review.id)} disabled={disabled}>{tr('Excluir', 'Delete')}</button>
                             </div>
                           </div>
                           {review.notes && <ReviewMarkdown markdown={review.notes} className={styles.timelineContent} />}
@@ -99,10 +101,10 @@ export default function GameReviewsSection({ controller, rating, disabled }: Pro
 
       <ConfirmModal
         isOpen={reviewIdToDelete !== null}
-        title="Excluir Avaliação"
-        message="Tem certeza que deseja excluir esta avaliação do histórico? Esta ação não pode ser desfeita."
-        confirmText="Sim, excluir"
-        cancelText="Cancelar"
+        title={tr('Excluir Avaliação', 'Delete Review')}
+        message={tr('Tem certeza que deseja excluir esta avaliação do histórico? Esta ação não pode ser desfeita.', 'Are you sure you want to delete this review from history? This action cannot be undone.')}
+        confirmText={tr('Sim, excluir', 'Yes, delete')}
+        cancelText={tr('Cancelar', 'Cancel')}
         isDestructive
         onConfirm={() => void confirmDelete()}
         onCancel={() => setReviewIdToDelete(null)}

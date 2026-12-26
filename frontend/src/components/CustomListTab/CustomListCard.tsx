@@ -4,6 +4,7 @@ import { closestCenter, DndContext, useSensors, type DragEndEvent } from '@dnd-k
 import { rectSortingStrategy, SortableContext } from '@dnd-kit/sortable';
 import { Button, Card } from '@/components/Shared';
 import type { CustomList } from '@/features/custom-lists/queries';
+import { useI18n } from '@/i18n/useI18n';
 import SortableCustomListGame from './SortableCustomListGame';
 import styles from './CustomListTab.module.css';
 
@@ -45,13 +46,14 @@ export default function CustomListCard({
   onAddGames: () => void;
   onReorder: (event: DragEndEvent) => void;
 }) {
+  const { tr } = useI18n();
   const handleHeaderKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); onToggle(); }
   };
 
   return (
     <Card className={`${styles.listCard} ${expanded ? styles.listCardSelected : ''}`}>
-      <div className={styles.listHeader} onClick={onToggle} role="button" tabIndex={0} onKeyDown={handleHeaderKeyDown} aria-expanded={expanded} aria-label={`${expanded ? 'Recolher' : 'Expandir'} lista ${list.name}`}>
+      <div className={styles.listHeader} onClick={onToggle} role="button" tabIndex={0} onKeyDown={handleHeaderKeyDown} aria-expanded={expanded} aria-label={`${expanded ? tr('Recolher', 'Collapse') : tr('Expandir', 'Expand')} ${tr('lista', 'list')} ${list.name}`}>
         <div className={styles.listInfo}>
           {list.is_system ? (
             <span className={styles.listName}><SystemListIcon type={list.list_type} />{list.name}</span>
@@ -69,14 +71,14 @@ export default function CustomListCard({
               autoFocus
             />
           ) : (
-            <span className={styles.listName} onDoubleClick={(event) => { event.stopPropagation(); onStartRenaming(); }} title="Clique duplo para renomear">{list.name}</span>
+            <span className={styles.listName} onDoubleClick={(event) => { event.stopPropagation(); onStartRenaming(); }} title={tr('Clique duplo para renomear', 'Double-click to rename')}>{list.name}</span>
           )}
-          <span className={styles.listCount}>{list.games.length} jogos</span>
+          <span className={styles.listCount}>{list.games.length} {tr('jogos', 'games')}</span>
         </div>
         <div className={styles.listActions}>
           <span className={styles.expandIcon}>{expanded ? <ChevronUp aria-hidden="true" /> : <ChevronDown aria-hidden="true" />}</span>
           {!list.is_system && (
-            <Button type="button" variant="ghost" className={`${styles.iconButton} ${styles.deleteIcon}`} onClick={(event) => { event.stopPropagation(); onDelete(); }} aria-label={`Excluir lista ${list.name}`}>
+            <Button type="button" variant="ghost" className={`${styles.iconButton} ${styles.deleteIcon}`} onClick={(event) => { event.stopPropagation(); onDelete(); }} aria-label={`${tr('Excluir lista', 'Delete list')} ${list.name}`}>
               <Trash2 aria-hidden="true" size={18} />
             </Button>
           )}
@@ -100,7 +102,7 @@ export default function CustomListCard({
               className={styles.addGameButton}
               onClick={onAddGames}
             >
-              <Plus aria-hidden="true" size={16} /> Adicionar Jogo
+              <Plus aria-hidden="true" size={16} /> {tr('Adicionar Jogo', 'Add Game')}
             </Button>
           )}
         </div>

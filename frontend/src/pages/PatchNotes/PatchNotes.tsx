@@ -4,13 +4,21 @@ import { Button, ConfirmModal, Loader, PageTitle } from '@/components/Shared';
 import { validatePatchNotesSearch } from '@/app/search';
 import { patchNotesQuery } from '@/features/patch-notes/queries';
 import { useAuth } from '@/hooks/useAuth';
+import { useI18n } from '@/i18n/useI18n';
 import { MONTH_OPTIONS, recentYears } from '@/utils/calendar';
 import PatchNoteFormModal from './PatchNoteFormModal';
 import PatchNoteList from './PatchNoteList';
 import { usePatchNotesController } from './usePatchNotesController';
 import styles from './PatchNotes.module.css';
 
+const MONTH_EN_LABELS: Record<number, string> = {
+  1: 'January', 2: 'February', 3: 'March', 4: 'April',
+  5: 'May', 6: 'June', 7: 'July', 8: 'August',
+  9: 'September', 10: 'October', 11: 'November', 12: 'December',
+};
+
 export default function PatchNotes() {
+  const { locale, tr } = useI18n();
   const { user } = useAuth();
   const navigate = useNavigate();
   const search = validatePatchNotesSearch(useSearch({ strict: false }) as Record<string, unknown>);
@@ -21,21 +29,21 @@ export default function PatchNotes() {
   return (
     <div className={styles.container}>
       <div className={styles.pageHeader}>
-        <PageTitle level="h1">Notas de Atualização</PageTitle>
+        <PageTitle level="h1">{tr('Notas de Atualização', 'Patch Notes')}</PageTitle>
         <div className={styles.headerActions}>
           <div className={styles.feedFilters}>
-            <select className={styles.filterSelect} value={search.month} onChange={(event) => updatePeriod({ month: Number(event.target.value) })} disabled={patchesQuery.isPending} aria-label="Filtrar por mês">
-              {MONTH_OPTIONS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+            <select className={styles.filterSelect} value={search.month} onChange={(event) => updatePeriod({ month: Number(event.target.value) })} disabled={patchesQuery.isPending} aria-label={tr('Filtrar por mês', 'Filter by month')}>
+              {MONTH_OPTIONS.map((option) => <option key={option.value} value={option.value}>{locale === 'en' ? (MONTH_EN_LABELS[option.value] ?? option.label) : option.label}</option>)}
             </select>
-            <select className={styles.filterSelect} value={search.year} onChange={(event) => updatePeriod({ year: Number(event.target.value) })} disabled={patchesQuery.isPending} aria-label="Filtrar por ano">
+            <select className={styles.filterSelect} value={search.year} onChange={(event) => updatePeriod({ year: Number(event.target.value) })} disabled={patchesQuery.isPending} aria-label={tr('Filtrar por ano', 'Filter by year')}>
               {recentYears().map((year) => <option key={year} value={year}>{year}</option>)}
             </select>
           </div>
-          {user?.is_admin && <Button onClick={controller.openCreate}>Publicar Novo Patch</Button>}
+          {user?.is_admin && <Button onClick={controller.openCreate}>{tr('Publicar Novo Patch', 'Publish New Patch')}</Button>}
         </div>
       </div>
       {patchesQuery.isPending
-        ? <Loader message="Carregando notas de atualização..." />
+        ? <Loader message={tr('Carregando notas de atualização...', 'Loading patch notes...')} />
         : <PatchNoteList patches={patchesQuery.data ?? []} isAdmin={!!user?.is_admin} onEdit={controller.openEdit} onDelete={controller.setDeletingPatch} />}
       <PatchNoteFormModal
         open={controller.formOpen} editingPatch={controller.editingPatch} title={controller.title}
@@ -44,9 +52,9 @@ export default function PatchNotes() {
         onSubmit={controller.submit} onClose={controller.closeForm}
       />
       <ConfirmModal
-        isOpen={!!controller.deletingPatch} title="Excluir Nota de Atualização"
-        message={`Tem certeza que deseja excluir a nota de atualização "${controller.deletingPatch?.title ?? ''}"? Esta ação não pode ser desfeita.`}
-        confirmText="Excluir" cancelText="Cancelar" onConfirm={controller.confirmDelete}
+        isOpen={!!controller.deletingPatch} title={tr('Excluir Nota de Atualização', 'Delete Patch Note')}
+        message={tr(`Tem certeza que deseja excluir a nota de atualização "${controller.deletingPatch?.title ?? ''}"? Esta ação não pode ser desfeita.`, `Are you sure you want to delete the patch note "${controller.deletingPatch?.title ?? ''}"? This action cannot be undone.`)}
+        confirmText={tr('Excluir', 'Delete')} cancelText={tr('Cancelar', 'Cancel')} onConfirm={controller.confirmDelete}
         onCancel={() => controller.setDeletingPatch(null)} isDestructive
       />
     </div>

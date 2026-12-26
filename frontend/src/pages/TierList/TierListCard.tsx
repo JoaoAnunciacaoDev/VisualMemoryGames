@@ -1,3 +1,4 @@
+import { useI18n } from '@/i18n/useI18n';
 import styles from '@/pages/TierList/TierList.module.css';
 import type { TierListSummary } from '@/types';
 import { Trash2 } from 'lucide-react';
@@ -9,6 +10,7 @@ interface Props {
 }
 
 export default function TierListCard({ tierList, onOpen, onDelete }: Props) {
+  const { tr } = useI18n();
   return (
     <div className={styles.card}>
       <div
@@ -22,7 +24,7 @@ export default function TierListCard({ tierList, onOpen, onDelete }: Props) {
             onOpen(tierList.id);
           }
         }}
-        aria-label={`Abrir tier list ${tierList.title}`}
+        aria-label={`${tr('Abrir tier list', 'Open tier list')} ${tierList.title}`}
       >
         {tierList.categories
           .filter((category) => category.name !== '__pool__')
@@ -30,7 +32,7 @@ export default function TierListCard({ tierList, onOpen, onDelete }: Props) {
           .map((category) => (
             <div key={category.id} className={styles.previewTier} style={{ backgroundColor: category.color }}>
               <span className={styles.previewLabel}>{category.name}</span>
-              <span className={styles.previewCount}>{category.items.length} jogos</span>
+              <span className={styles.previewCount}>{category.items.length} {tr('jogos', 'games')}</span>
             </div>
           ))}
       </div>
@@ -42,7 +44,7 @@ export default function TierListCard({ tierList, onOpen, onDelete }: Props) {
         >
           {tierList.title}
         </button>
-        <button type="button" className={styles.deleteButton} onClick={() => onDelete(tierList.id)} title="Deletar">
+        <button type="button" className={styles.deleteButton} onClick={() => onDelete(tierList.id)} title={tr('Deletar', 'Delete')}>
           <Trash2 aria-hidden="true" size={18} />
         </button>
       </div>

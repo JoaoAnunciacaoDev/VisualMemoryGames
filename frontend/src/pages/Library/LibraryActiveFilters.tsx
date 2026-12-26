@@ -1,56 +1,62 @@
 import { X } from 'lucide-react';
+import { useI18n } from '@/i18n/useI18n';
 import type { SortBy, YearField } from './Library.types';
 import type { LibraryFiltersProps } from './LibraryFilters.types';
 import styles from './Library.module.css';
 
-const YEAR_LABELS: Record<YearField, string> = {
-  acquired_at: 'Aquisição', started_at: 'Início', finished_at: 'Conclusão', platinum_at: 'Platina',
-};
-
-const SORT_LABELS: Record<NonNullable<SortBy>, string> = {
-  rating: 'Nota', started_at: 'Data de início', finished_at: 'Data de término',
-  platinum_at: 'Data de platina', acquired_at: 'Data de aquisição', title: 'Título',
-  hours_played: 'Horas jogadas',
-};
-
 interface Badge { id: string; label: string; onRemove: () => void }
 
-function createBadges(props: LibraryFiltersProps): Badge[] {
+export default function LibraryActiveFilters(props: LibraryFiltersProps) {
+  const { tr, translateStatus } = useI18n();
+
+  const yearLabels: Record<YearField, string> = {
+    acquired_at: tr('Aquisição', 'Acquired'),
+    started_at: tr('Início', 'Started'),
+    finished_at: tr('Conclusão', 'Completed'),
+    platinum_at: tr('Platina', 'Platinum'),
+  };
+
+  const sortLabels: Record<NonNullable<SortBy>, string> = {
+    rating: tr('Nota', 'Rating'),
+    started_at: tr('Data de início', 'Start date'),
+    finished_at: tr('Data de término', 'Completion date'),
+    platinum_at: tr('Data de platina', 'Platinum date'),
+    acquired_at: tr('Data de aquisição', 'Acquired date'),
+    title: tr('Título', 'Title'),
+    hours_played: tr('Horas jogadas', 'Hours played'),
+  };
+
   const badges: Badge[] = [];
-  if (props.statusFilter !== 'Todos') badges.push({ id: 'status', label: `Status: ${props.statusFilter}`, onRemove: () => props.onStatusFilterChange('Todos') });
-  if (props.storeFilter !== 'Todas') badges.push({ id: 'store', label: `Loja: ${props.storeFilter}`, onRemove: () => props.onStoreFilterChange('Todas') });
-  if (props.originFilter !== 'all') badges.push({ id: 'origin', label: props.originFilter === 'manual' ? 'Manual' : 'Importado', onRemove: () => props.onOriginFilterChange('all') });
+  if (props.statusFilter !== 'Todos') badges.push({ id: 'status', label: `${tr('Status', 'Status')}: ${translateStatus(props.statusFilter)}`, onRemove: () => props.onStatusFilterChange('Todos') });
+  if (props.storeFilter !== 'Todas') badges.push({ id: 'store', label: `${tr('Loja', 'Store')}: ${translateStatus(props.storeFilter)}`, onRemove: () => props.onStoreFilterChange('Todas') });
+  if (props.originFilter !== 'all') badges.push({ id: 'origin', label: props.originFilter === 'manual' ? tr('Manual', 'Manual') : tr('Importado', 'Imported'), onRemove: () => props.onOriginFilterChange('all') });
   if (props.yearField && props.yearValue !== '') badges.push({
-    id: 'year', label: `Ano (${YEAR_LABELS[props.yearField]}): ${props.yearValue}`,
+    id: 'year', label: `${tr('Ano', 'Year')} (${yearLabels[props.yearField]}): ${props.yearValue}`,
     onRemove: () => { props.onYearFieldChange(''); props.onYearValueChange(''); },
   });
   if (props.hoursOperator) {
     const label = props.hoursOperator === 'between'
-      ? `Horas: ${props.hoursValue || 0} - ${props.hoursValueMax || '∞'}`
-      : `Horas ${props.hoursOperator === 'gt' ? '>' : '<'} ${props.hoursValue || 0}`;
+      ? `${tr('Horas', 'Hours')}: ${props.hoursValue || 0} - ${props.hoursValueMax || '∞'}`
+      : `${tr('Horas', 'Hours')} ${props.hoursOperator === 'gt' ? '>' : '<'} ${props.hoursValue || 0}`;
     badges.push({
       id: 'hours', label,
       onRemove: () => { props.onHoursOperatorChange(''); props.onHoursValueChange(''); props.onHoursValueMaxChange(''); },
     });
   }
-  if (props.groupMode !== 'none') badges.push({ id: 'group', label: `Agrupar: ${props.groupMode === 'status' ? 'Status' : 'Loja'}`, onRemove: () => props.onGroupModeChange('none') });
-  if (props.sortBy) badges.push({ id: 'sort', label: `Ordenar: ${SORT_LABELS[props.sortBy]} (${props.sortOrder === 'asc' ? 'Crescente' : 'Decrescente'})`, onRemove: () => props.onSortByChange(null) });
-  return badges;
-}
+  if (props.groupMode !== 'none') badges.push({ id: 'group', label: `${tr('Agrupar', 'Group')}: ${props.groupMode === 'status' ? tr('Status', 'Status') : tr('Loja', 'Store')}`, onRemove: () => props.onGroupModeChange('none') });
+  if (props.sortBy) badges.push({ id: 'sort', label: `${tr('Ordenar', 'Sort')}: ${sortLabels[props.sortBy]} (${props.sortOrder === 'asc' ? tr('Crescente', 'Ascending') : tr('Decrescente', 'Descending')})`, onRemove: () => props.onSortByChange(null) });
 
-export default function LibraryActiveFilters(props: LibraryFiltersProps) {
-  const badges = createBadges(props);
   return (
     <div className={styles.activeRow}>
-      <span className={styles.activeLabel}>ATIVOS:</span>
+      <span className={styles.activeLabel}>{tr('ATIVOS:', 'ACTIVE:')}</span>
       <div className={styles.activeBadgesList}>
         {badges.map((badge) => (
           <span key={badge.id} className={styles.activeChip}>
             {badge.label}
-            <button type="button" onClick={badge.onRemove} className={styles.chipRemoveBtn} aria-label={`Remover filtro ${badge.label}`}><X aria-hidden="true" /></button>
+            <button type="button" onClick={badge.onRemove} className={styles.chipRemoveBtn} aria-label={`${tr('Remover filtro', 'Remove filter')} ${badge.label}`}><X aria-hidden="true" /></button>
           </span>
         ))}
-        {badges.length > 0 && <button type="button" onClick={props.onClearAllFilters} className={styles.clearAllBtn}>Limpar tudo</button>}
+        {badges.length > 0 && <button type="button" onClick={props.onClearAllFilters} className={styles.clearAllBtn}>{tr('Limpar tudo', 'Clear all')}</button>}
       </div>
     </div>
   );

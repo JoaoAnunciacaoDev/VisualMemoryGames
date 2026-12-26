@@ -7,6 +7,7 @@ import { profileDashboardQuery, profileGamesQuery, profileKeys, toggleProfileFol
 import { useAuth } from '@/hooks/useAuth';
 import { useToast } from '@/hooks/useToast';
 import { useLibrary } from '@/hooks/useLibrary';
+import { useI18n } from '@/i18n/useI18n';
 import FollowListModal from './FollowListModal';
 import { PeriodGameBoard, SimpleGameBoard } from './ProfileGameBoards';
 import ProfileGenresModal from './ProfileGenresModal';
@@ -18,6 +19,7 @@ import styles from './Profile.module.css';
 type FollowListType = 'followers' | 'following';
 
 export default function Profile() {
+  const { tr } = useI18n();
   const { userId } = useParams({ strict: false });
   const { user: currentUser } = useAuth();
   const { showToast } = useToast();
@@ -58,9 +60,14 @@ export default function Profile() {
     if (!data) return;
     try {
       await followMutation.mutateAsync({ username: data.username, following: !!data.is_following });
-      showToast(data.is_following ? 'Deixou de seguir o usuário.' : 'Seguindo o usuário!', data.is_following ? 'info' : 'success');
+      showToast(
+        data.is_following
+          ? tr('Deixou de seguir o usuário.', 'Unfollowed user.')
+          : tr('Seguindo o usuário!', 'Following user!'),
+        data.is_following ? 'info' : 'success',
+      );
     } catch {
-      showToast('Erro ao atualizar status de seguir.', 'error');
+      showToast(tr('Erro ao atualizar status de seguir.', 'Failed to update follow status.'), 'error');
     }
   };
 
@@ -69,15 +76,15 @@ export default function Profile() {
     setSelectedGenre(null);
   };
 
-  if (dashboardQuery.isPending) return <Loader message="Carregando perfil..." />;
+  if (dashboardQuery.isPending) return <Loader message={tr('Carregando perfil...', 'Loading profile...')} />;
 
   if (!data) {
     return (
       <div className={styles.container}>
         <section className={styles.privateProfile}>
           <LockKeyhole aria-hidden="true" size={48} />
-          <h3>Perfil Privado</h3>
-          <p>Este perfil é privado. Você precisa seguir este usuário para visualizar suas atividades e biblioteca.</p>
+          <h3>{tr('Perfil Privado', 'Private Profile')}</h3>
+          <p>{tr('Este perfil é privado. Você precisa seguir este usuário para visualizar suas atividades e biblioteca.', 'This profile is private. You need to follow this user to view their activity and library.')}</p>
         </section>
       </div>
     );
@@ -98,24 +105,24 @@ export default function Profile() {
       />
       {followModal && <FollowListModal userId={userId || 'me'} type={followModal} onClose={() => setFollowModal(null)} />}
       <ProfileOverview data={data} onOpenGenres={() => setShowGenresModal(true)} />
-      <SimpleGameBoard title="Jogos em Andamento (Jogando)" games={data.playing_games ?? []} emptyMessage="Nenhum jogo em andamento no momento." collapsed={collapsed.playing} onToggle={() => toggleBoard('playing')} />
+      <SimpleGameBoard title={tr('Jogos em Andamento (Jogando)', 'Currently Playing')} games={data.playing_games ?? []} emptyMessage={tr('Nenhum jogo em andamento no momento.', 'No games currently being played.')} collapsed={collapsed.playing} onToggle={() => toggleBoard('playing')} />
       <PeriodGameBoard
-        title="Painel de Conclusões (Zerados)" games={boardGames} groups={data.yearly_games}
+        title={tr('Painel de Conclusões (Zerados)', 'Completed Games Board')} games={boardGames} groups={data.yearly_games}
         selectedYear={boardPeriod.year} selectedMonth={boardPeriod.month}
-        itemLabel={['jogo concluído', 'jogos concluídos']} emptyMessage="Nenhum jogo concluído neste período."
+        itemLabel={[tr('jogo concluído', 'completed game'), tr('jogos concluídos', 'completed games')]} emptyMessage={tr('Nenhum jogo concluído neste período.', 'No games completed in this period.')}
         collapsed={collapsed.completed} onToggle={() => toggleBoard('completed')}
         onYearChange={(year) => setBoardPeriod({ year, month: 'all' })}
         onMonthChange={(month) => setBoardPeriod((period) => ({ ...period, month }))}
       />
       <PeriodGameBoard
-        title="Painel de Conclusões Puras (Platinados)" games={platinumGames} groups={data.yearly_platinums}
+        title={tr('Painel de Conclusões Puras (Platinados)', 'Platinized Games Board')} games={platinumGames} groups={data.yearly_platinums}
         selectedYear={platinumPeriod.year} selectedMonth={platinumPeriod.month}
-        itemLabel={['jogo platinado', 'jogos platinados']} emptyMessage="Nenhum jogo platinado neste período."
+        itemLabel={[tr('jogo platinado', 'platinized game'), tr('jogos platinados', 'platinized games')]} emptyMessage={tr('Nenhum jogo platinado neste período.', 'No games platinized in this period.')}
         collapsed={collapsed.platinum} onToggle={() => toggleBoard('platinum')}
         onYearChange={(year) => setPlatinumPeriod({ year, month: 'all' })}
         onMonthChange={(month) => setPlatinumPeriod((period) => ({ ...period, month }))}
       />
-      <SimpleGameBoard title="Jogos Favoritos" games={data.favorite_games ?? []} emptyMessage="Nenhum jogo favoritado." collapsed={collapsed.favorites} onToggle={() => toggleBoard('favorites')} />
+      <SimpleGameBoard title={tr('Jogos Favoritos', 'Favorite Games')} games={data.favorite_games ?? []} emptyMessage={tr('Nenhum jogo favoritado.', 'No favorite games yet.')} collapsed={collapsed.favorites} onToggle={() => toggleBoard('favorites')} />
       {showGenresModal && (
         <ProfileGenresModal
           gameCount={data.games_count} distribution={data.genre_distribution} selectedGenre={selectedGenre}

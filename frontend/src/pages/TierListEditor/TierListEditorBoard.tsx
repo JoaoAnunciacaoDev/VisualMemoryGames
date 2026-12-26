@@ -11,6 +11,7 @@ import { Plus } from 'lucide-react';
 import { Button, Input } from '@/components/Shared';
 import TierRow from '@/components/TierListMaker/TierRow';
 import SortableGame from '@/components/TierListMaker/SortableGame';
+import { useI18n } from '@/i18n/useI18n';
 import styles from '@/pages/TierListEditor/TierListEditor.module.css';
 import type { GameItem, Tier } from '@/hooks/useTierListEditor';
 
@@ -59,7 +60,8 @@ export default function TierListEditorBoard({
   onTierDragEnd,
   readOnly = false,
 }: Props) {
-    const sensors = useSensors(
+  const { tr } = useI18n();
+  const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
     useSensor(TouchSensor, { activationConstraint: { delay: 150, tolerance: 5 } }),
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
@@ -123,7 +125,7 @@ export default function TierListEditorBoard({
         <div className={styles.addTierRow}>
           <Input
             type="text"
-            placeholder="Nome do novo tier..."
+            placeholder={tr('Nome do novo tier...', 'New tier name...')}
             value={newTierLabel}
             onChange={(e) => onNewTierLabelChange(e.target.value)}
             onKeyDown={(e) => e.key === 'Enter' && onAddTier()}
@@ -136,14 +138,14 @@ export default function TierListEditorBoard({
             className={styles.colorPicker}
           />
           <Button variant="primary" className={styles.addTierButton} onClick={onAddTier}>
-            <Plus aria-hidden="true" size={16} /> Adicionar Tier
+            <Plus aria-hidden="true" size={16} /> {tr('Adicionar Tier', 'Add Tier')}
           </Button>
         </div>
       )}
 
       {!readOnly && (
         <div className={styles.poolArea}>
-          <h3>Jogos não classificados</h3>
+          <h3>{tr('Jogos não classificados', 'Unranked Games')}</h3>
           <TierRow
             id="unassigned"
             games={poolGames}

@@ -22,6 +22,7 @@ import { SiEa, SiEpicgames, SiGogdotcom, SiUbisoft } from 'react-icons/si';
 import { TbDeviceNintendo } from 'react-icons/tb';
 import Card from '@/components/Shared/Card/Card';
 import styles from '@/components/LibraryCard/LibraryCard.module.css';
+import { useI18n } from '@/i18n/useI18n';
 
 import { getStoreLabel, normalizeStoreKey } from '@/types/enums';
 
@@ -78,6 +79,7 @@ export default function LibraryCard({
   favorite,
   onClick,
 }: Props) {
+  const { tr, translateStatus } = useI18n();
   const finishedYear = finishedAt ? finishedAt.substring(0, 4) : null;
   const platinumYear = platinumAt ? platinumAt.substring(0, 4) : null;
 
@@ -95,26 +97,26 @@ export default function LibraryCard({
       onKeyDown={handleKeyDown}
       role="button"
       tabIndex={0}
-      aria-label={`Abrir detalhes de ${title}`}
+      aria-label={`${tr('Abrir detalhes de', 'Open details for')} ${title}`}
     >
       <div className={styles.imageWrapper}>
         {coverUrl ? (
           <img src={coverUrl} alt={title} className={styles.cover} />
         ) : (
-          <div className={styles.coverFallback}>Sem Imagem</div>
+          <div className={styles.coverFallback}>{tr('Sem Imagem', 'No Image')}</div>
         )}
         {store && (
-          <div className={styles.storeTag} title={`Adquirido na ${getStoreLabel(store)}`}>
-            {createElement(getStoreIcon(store), { 'aria-hidden': true, size: 14 })} {getStoreLabel(store)}
+          <div className={styles.storeTag} title={`${tr('Adquirido na', 'Owned on')} ${translateStatus(getStoreLabel(store))}`}>
+            {createElement(getStoreIcon(store), { 'aria-hidden': true, size: 14 })} {translateStatus(getStoreLabel(store))}
           </div>
         )}
         {favorite && (
-          <div className={styles.favoriteBadge} title="Jogo Favorito">
+          <div className={styles.favoriteBadge} title={tr('Jogo Favorito', 'Favorite Game')}>
             <Star aria-hidden="true" fill="currentColor" size={16} />
           </div>
         )}
         <span className={`${styles.statusTag} ${STATUS_CLASSES[status] ?? styles.statusWantToPlay}`}>
-          {status}
+          {translateStatus(status)}
         </span>
       </div>
       <div className={styles.info}>

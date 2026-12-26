@@ -1,5 +1,6 @@
 import { PageTitle } from '@/components/Shared';
 import type { DashboardData } from '@/features/profile/queries';
+import { useI18n } from '@/i18n/useI18n';
 import { formatProfileDate } from './profileUtils';
 import styles from './Profile.module.css';
 
@@ -20,6 +21,7 @@ export default function ProfileHeader({
   onOpenFollowers,
   onOpenFollowing,
 }: ProfileHeaderProps) {
+  const { tr } = useI18n();
   return (
     <section className={styles.profileHeader}>
       <div className={styles.avatarLarge} aria-hidden="true">
@@ -35,17 +37,17 @@ export default function ProfileHeader({
               onClick={onFollowToggle}
               disabled={isFollowingPending}
             >
-              {data.is_following ? 'Seguindo' : 'Seguir'}
+              {data.is_following ? tr('Seguindo', 'Following') : tr('Seguir', 'Follow')}
             </button>
           )}
         </div>
-        <p className={styles.joinedText}>Membro desde {formatProfileDate(data.created_at)}</p>
+        <p className={styles.joinedText}>{tr('Membro desde', 'Member since')} {formatProfileDate(data.created_at)}</p>
         <div className={styles.followStats}>
           <button type="button" className={styles.followStatItem} onClick={onOpenFollowers}>
-            <strong>{data.followers_count}</strong> seguidores
+            <strong>{data.followers_count}</strong> {tr('seguidores', 'followers')}
           </button>
           <button type="button" className={styles.followStatItem} onClick={onOpenFollowing}>
-            <strong>{data.following_count}</strong> seguindo
+            <strong>{data.following_count}</strong> {tr('seguindo', 'following')}
           </button>
         </div>
       </div>

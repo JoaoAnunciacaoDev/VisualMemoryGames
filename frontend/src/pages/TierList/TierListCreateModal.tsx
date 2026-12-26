@@ -1,5 +1,6 @@
 import { useForm } from '@tanstack/react-form';
 import { Modal, Button, Input } from '@/components/Shared';
+import { useI18n } from '@/i18n/useI18n';
 import styles from '@/pages/TierList/TierList.module.css';
 import type { CustomList } from '@/types';
 import {
@@ -33,6 +34,7 @@ export default function TierListCreateModal({
   onGameSourceChange,
   onCreate,
 }: Props) {
+  const { tr, translateStatus } = useI18n();
   const form = useForm({
     defaultValues: {
       title: '',
@@ -66,15 +68,15 @@ export default function TierListCreateModal({
           void form.handleSubmit();
         }}
       >
-        <h3 className={styles.modalTitle}>Nova Tier List</h3>
+        <h3 className={styles.modalTitle}>{tr('Nova Tier List', 'New Tier List')}</h3>
 
         <form.Field name="title">
           {(field) => (
             <label className={styles.label}>
-              Nome
+              {tr('Nome', 'Name')}
               <Input
                 type="text"
-                placeholder="Ex: Meus Jogos de 2024"
+                placeholder={tr('Ex: Meus Jogos de 2024', 'e.g. My 2024 Games')}
                 value={field.state.value}
                 onBlur={field.handleBlur}
                 onChange={(event) => field.handleChange(event.target.value)}
@@ -87,7 +89,7 @@ export default function TierListCreateModal({
         <form.Field name="gameSource">
           {(field) => (
             <label className={styles.label}>
-              Fonte dos jogos
+              {tr('Fonte dos jogos', 'Game source')}
               <select
                 value={field.state.value}
                 onBlur={field.handleBlur}
@@ -98,10 +100,10 @@ export default function TierListCreateModal({
                 }}
                 className={styles.select}
               >
-                <option value="empty">Vazia (adicionar manualmente)</option>
-                <option value="all">Toda a biblioteca</option>
-                <option value="status">Por status</option>
-                <option value="list">Lista personalizada</option>
+                <option value="empty">{tr('Vazia (adicionar manualmente)', 'Empty (add manually)')}</option>
+                <option value="all">{tr('Toda a biblioteca', 'Entire library')}</option>
+                <option value="status">{tr('Por status', 'By status')}</option>
+                <option value="list">{tr('Lista personalizada', 'Custom list')}</option>
               </select>
             </label>
           )}
@@ -109,7 +111,7 @@ export default function TierListCreateModal({
 
         {isSourceLoading && (
           <p className={styles.sourceStatus} aria-live="polite">
-            Carregando jogos para a tier list…
+            {tr('Carregando jogos para a tier list…', 'Loading games for the tier list…')}
           </p>
         )}
         {sourceError && <p className={styles.sourceError} role="alert">{sourceError}</p>}
@@ -121,14 +123,14 @@ export default function TierListCreateModal({
                 <form.Field name="selectedStatus">
                   {(field) => (
                     <label className={styles.label}>
-                      Status
+                      {tr('Status', 'Status')}
                       <select
                         value={field.state.value}
                         onBlur={field.handleBlur}
                         onChange={(event) => field.handleChange(event.target.value)}
                         className={styles.select}
                       >
-                        {statusOptions.map((status) => <option key={status} value={status}>{status}</option>)}
+                        {statusOptions.map((status) => <option key={status} value={status}>{translateStatus(status)}</option>)}
                       </select>
                     </label>
                   )}
@@ -139,16 +141,16 @@ export default function TierListCreateModal({
                 <form.Field name="selectedListId">
                   {(field) => (
                     <label className={styles.label}>
-                      Lista
+                      {tr('Lista', 'List')}
                       <select
                         value={field.state.value}
                         onBlur={field.handleBlur}
                         onChange={(event) => field.handleChange(event.target.value)}
                         className={styles.select}
                       >
-                        <option value="">Selecione uma lista...</option>
+                        <option value="">{tr('Selecione uma lista...', 'Select a list...')}</option>
                         {customLists.map((list) => (
-                          <option key={list.id} value={list.id}>{list.name} ({list.games.length} jogos)</option>
+                          <option key={list.id} value={list.id}>{list.name} ({list.games.length} {tr('jogos', 'games')})</option>
                         ))}
                       </select>
                     </label>
@@ -169,7 +171,7 @@ export default function TierListCreateModal({
                 onChange={(event) => field.handleChange(event.target.checked)}
                 className={styles.checkbox}
               />
-              <span>Tornar esta Tier List pública</span>
+              <span>{tr('Tornar esta Tier List pública', 'Make this Tier List public')}</span>
             </label>
           )}
         </form.Field>
@@ -182,9 +184,9 @@ export default function TierListCreateModal({
               && tierListCreateSchema.safeParse(values).success;
             return (
               <div className={styles.modalActions}>
-                <Button type="button" variant="ghost" onClick={handleClose}>Cancelar</Button>
+                <Button type="button" variant="ghost" onClick={handleClose}>{tr('Cancelar', 'Cancel')}</Button>
                 <Button type="submit" variant="primary" disabled={!canCreate}>
-                  {isCreating ? 'Criando...' : isSourceLoading ? 'Carregando...' : 'Criar'}
+                  {isCreating ? tr('Criando...', 'Creating...') : isSourceLoading ? tr('Carregando...', 'Loading...') : tr('Criar', 'Create')}
                 </Button>
               </div>
             );

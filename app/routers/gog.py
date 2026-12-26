@@ -10,16 +10,15 @@ from starlette.concurrency import run_in_threadpool
 
 from app.database import SessionLocal, get_db
 from app.models.activity import Activity
-from app.models.custom_lists import CustomList, custom_list_games
 from app.models.game import Game
 from app.models.gog_account import GogAccount
-from app.models.tierlist import TierCategory, TierItem, TierList
 from app.models.user import User
 from app.models.user_game import UserGame
 from app.security import get_current_user
 from app.services.custom_list_service import cleanup_empty_auto_lists, sync_auto_list
 from app.services.gog import GogService
-from app.services.job_service import GOG_ACCOUNT_SYNC, enqueue_job
+from app.services.job_service import CATALOG_METADATA_ENRICH, GOG_ACCOUNT_SYNC, enqueue_job
+from app.services.library_service import delete_stored_files_batch, delete_user_games_bulk
 
 router = APIRouter(prefix="/users/me/gog", tags=["GOG Integration"])
 logger = logging.getLogger("visualmemory.gog")
@@ -162,42 +161,63 @@ async def disconnect_gog_account(
             status_code=status.HTTP_404_NOT_FOUND, detail="Conta GOG não encontrada."
         )
 
+    files_to_delete: list[str] = []
     if delete_games:
-        # Encontra jogos associados à loja GOG para este usuário
-        gog_user_games_query = db.query(UserGame).filter(
-            UserGame.user_id == current_user.id,
-            UserGame.store == "GOG",
+        other_gog_accounts_count = (
+            db.query(GogAccount)
+            .filter(GogAccount.user_id == current_user.id, GogAccount.id != account.id)
+            .count()
         )
-        game_ids = [ug.game_id for ug in gog_user_games_query.all()]
-
-        if game_ids:
-            # Deleta as associações em Custom Lists
-            db.execute(
-                custom_list_games.delete().where(
-                    custom_list_games.c.game_id.in_(game_ids),
-                    custom_list_games.c.custom_list_id.in_(
-                        db.query(CustomList.id).filter(CustomList.user_id == current_user.id)
-                    ),
+        account_titles_lower: set[str] = set()
+        if other_gog_accounts_count > 0:
+            try:
+                account_games = await gog_service.get_public_games(account.username)
+                account_titles_lower = {
+                    g["title"].strip().lower() for g in account_games if g.get("title")
+                }
+            except Exception as exc:
+                logger.warning(
+                    "Não foi possível filtrar jogos por conta GOG '%s': %s",
+                    account.username,
+                    exc,
                 )
+
+        if account_titles_lower:
+            target_rows = (
+                db.query(UserGame.id, UserGame.game_id)
+                .join(Game)
+                .filter(
+                    UserGame.user_id == current_user.id,
+                    UserGame.store == "GOG",
+                    func.lower(Game.title).in_(list(account_titles_lower)),
+                )
+                .all()
+            )
+        else:
+            target_rows = (
+                db.query(UserGame.id, UserGame.game_id)
+                .filter(
+                    UserGame.user_id == current_user.id,
+                    UserGame.store == "GOG",
+                )
+                .all()
             )
 
-            # Deleta os itens em Tier Lists
-            db.query(TierItem).filter(
-                TierItem.game_id.in_(game_ids),
-                TierItem.category_id.in_(
-                    db.query(TierCategory.id)
-                    .join(TierList)
-                    .filter(TierList.user_id == current_user.id)
-                ),
-            ).delete(synchronize_session=False)
-
-            # Deleta os registros em UserGame
-            gog_user_games_query.delete(synchronize_session=False)
-
-        cleanup_empty_auto_lists(current_user.id, db)
+        files_to_delete = delete_user_games_bulk(
+            db,
+            user_id=str(current_user.id),
+            user_game_ids=[row[0] for row in target_rows],
+            game_ids=[row[1] for row in target_rows],
+        )
 
     db.delete(account)
     db.commit()
+
+    if files_to_delete:
+        await run_in_threadpool(delete_stored_files_batch, files_to_delete)
+
+    if delete_games:
+        cleanup_empty_auto_lists(current_user.id, db)
 
     return {"message": "Conta GOG desconectada com sucesso."}
 
@@ -249,6 +269,7 @@ def _process_gog_games_list_sync(account: GogAccount, gog_games: list, db: Sessi
     }
 
     platinized_to_sync = []
+    missing_metadata_game_ids: list[str] = []
 
     for g_item in gog_games:
         title = g_item.get("title")
@@ -265,6 +286,14 @@ def _process_gog_games_list_sync(account: GogAccount, gog_games: list, db: Sessi
         game = existing_games.get(title_key)
         if not game:
             continue
+        if (
+            not game.cover_url
+            or not game.genres
+            or game.genres == []
+            or game.genres == "[]"
+            or not game.release_year
+        ):
+            missing_metadata_game_ids.append(str(game.id))
 
         # 2. Verifica se o usuário já possui este jogo na biblioteca em memória
         user_game = user_games_map.get(game.id)
@@ -372,6 +401,15 @@ def _process_gog_games_list_sync(account: GogAccount, gog_games: list, db: Sessi
         )
 
     db.commit()
+
+    if missing_metadata_game_ids:
+        enqueue_job(
+            db,
+            user_id=str(account.user_id),
+            job_type=CATALOG_METADATA_ENRICH,
+            payload={"game_ids": list(dict.fromkeys(missing_metadata_game_ids))},
+            idempotency_key=f"catalog-metadata:{account.user_id}",
+        )
 
     return {
         "new_games_count": new_games_count,

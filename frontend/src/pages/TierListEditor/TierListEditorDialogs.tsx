@@ -1,5 +1,6 @@
 import { GameSearchModal } from '@/components';
 import { ConfirmModal } from '@/components/Shared';
+import { useI18n } from '@/i18n/useI18n';
 
 interface Props {
   showSearchModal: boolean;
@@ -26,6 +27,7 @@ export default function TierListEditorDialogs({
   onRemoveTier,
   onTogglePrivacy,
 }: Props) {
+  const { tr } = useI18n();
   return (
     <>
       {showSearchModal && (
@@ -38,10 +40,10 @@ export default function TierListEditorDialogs({
 
       <ConfirmModal
         isOpen={removeGameConfirm.isOpen}
-        title="Remover Jogo"
-        message="Tem certeza que deseja remover este jogo da tier list?"
-        confirmText="Sim, remover"
-        cancelText="Cancelar"
+        title={tr('Remover Jogo', 'Remove Game')}
+        message={tr('Tem certeza que deseja remover este jogo da tier list?', 'Are you sure you want to remove this game from the tier list?')}
+        confirmText={tr('Sim, remover', 'Yes, remove')}
+        cancelText={tr('Cancelar', 'Cancel')}
         isDestructive={true}
         onConfirm={() => {
           if (removeGameConfirm.target) onRemoveGame(removeGameConfirm.target);
@@ -52,10 +54,10 @@ export default function TierListEditorDialogs({
 
       <ConfirmModal
         isOpen={removeTierConfirm.isOpen}
-        title="Remover Tier"
-        message="Tem certeza que deseja remover este tier? Os jogos nele voltarão para a área de não classificados."
-        confirmText="Sim, remover"
-        cancelText="Cancelar"
+        title={tr('Remover Tier', 'Remove Tier')}
+        message={tr('Tem certeza que deseja remover este tier? Os jogos nele voltarão para a área de não classificados.', 'Are you sure you want to remove this tier? Its games will return to the unranked pool.')}
+        confirmText={tr('Sim, remover', 'Yes, remove')}
+        cancelText={tr('Cancelar', 'Cancel')}
         isDestructive={true}
         onConfirm={() => {
           if (removeTierConfirm.target) onRemoveTier(removeTierConfirm.target);
@@ -66,14 +68,14 @@ export default function TierListEditorDialogs({
 
       <ConfirmModal
         isOpen={privacyConfirm.isOpen}
-        title="Alterar Privacidade"
+        title={tr('Alterar Privacidade', 'Change Privacy')}
         message={
           privacyConfirm.target
-            ? "Tem certeza que deseja tornar esta Tier List pública? Ela ficará visível para outros usuários."
-            : "Tem certeza que deseja tornar esta Tier List privada? Apenas você poderá visualizá-la."
+            ? tr('Tem certeza que deseja tornar esta Tier List pública? Ela ficará visível para outros usuários.', 'Are you sure you want to make this Tier List public? Other users will be able to view it.')
+            : tr('Tem certeza que deseja tornar esta Tier List privada? Apenas você poderá visualizá-la.', 'Are you sure you want to make this Tier List private? Only you will be able to view it.')
         }
-        confirmText="Sim, alterar"
-        cancelText="Cancelar"
+        confirmText={tr('Sim, alterar', 'Yes, change')}
+        cancelText={tr('Cancelar', 'Cancel')}
         onConfirm={() => {
           if (privacyConfirm.target !== null) onTogglePrivacy(privacyConfirm.target);
           privacyConfirm.close();

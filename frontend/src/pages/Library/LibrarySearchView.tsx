@@ -1,6 +1,7 @@
 import GameCard from '@/components/GameCard/GameCard';
 import GameGrid from '@/components/GameGrid/GameGrid';
 import SearchBar from '@/components/SearchBar/SearchBar';
+import { useI18n } from '@/i18n/useI18n';
 import styles from '@/pages/Library/Library.module.css';
 import type { GameResult } from '@/types';
 
@@ -35,6 +36,7 @@ export default function LibrarySearchView({
   onOpenGame,
   onManualAdd,
 }: Props) {
+  const { tr } = useI18n();
   return (
     <>
       <SearchBar onSearch={searchGames} isSearching={isSearching} onManualAdd={onManualAdd} />
@@ -43,7 +45,10 @@ export default function LibrarySearchView({
         <div className={styles.emptyState} role="alert" style={{ borderColor: 'rgba(255, 107, 107, 0.4)', color: '#ff6b6b' }}>
           <p>{error}</p>
           <p style={{ fontSize: '0.875rem', marginTop: '0.5rem', opacity: 0.8 }}>
-            Você também pode cadastrar o jogo manualmente se desejar.
+            {tr(
+              'Você também pode cadastrar o jogo manualmente se desejar.',
+              'You can also add the game manually if you prefer.',
+            )}
           </p>
         </div>
       )}
@@ -72,14 +77,19 @@ export default function LibrarySearchView({
             onClick={onLoadMore}
             disabled={isLoadingMore}
           >
-            {isLoadingMore ? 'Carregando mais jogos...' : 'Carregar mais resultados'}
+            {isLoadingMore
+              ? tr('Carregando mais jogos...', 'Loading more games...')
+              : tr('Carregar mais resultados', 'Load more results')}
           </button>
         </div>
       )}
 
       {searchResults.length === 0 && !isSearching && !error && (
         <div className={styles.emptyState}>
-          Pesquise por um título para adicionar à sua coleção.
+          {tr(
+            'Pesquise por um título para adicionar à sua coleção.',
+            'Search for a title to add to your collection.',
+          )}
         </div>
       )}
     </>

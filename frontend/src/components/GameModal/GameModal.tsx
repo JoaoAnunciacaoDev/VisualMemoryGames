@@ -1,5 +1,6 @@
 import Modal from '@/components/Shared/Modal/Modal';
 import Button from '@/components/Shared/Button/Button';
+import { useI18n } from '@/i18n/useI18n';
 import type { GameDisplay } from '@/types';
 import styles from '@/components/GameModal/GameModal.module.css';
 import { CalendarDays, Gamepad2, Monitor } from 'lucide-react';
@@ -14,6 +15,7 @@ interface Props {
 }
 
 export default function GameModal({ game, isAdded, isAdding = false, onClose, onAdd, onRemove }: Props) {
+  const { tr } = useI18n();
   if (!game) return null;
 
   return (
@@ -36,11 +38,11 @@ export default function GameModal({ game, isAdded, isAdding = false, onClose, on
               className={styles.removeButton}
               onClick={onRemove}
             >
-              Remover da Biblioteca
+              {tr('Remover da Biblioteca', 'Remove from Library')}
             </Button>
           ) : onAdd ? (
             <Button variant="primary" fullWidth onClick={onAdd} disabled={isAdding}>
-              {isAdding ? 'Adicionando...' : 'Adicionar à Biblioteca'}
+              {isAdding ? tr('Adicionando...', 'Adding...') : tr('Adicionar à Biblioteca', 'Add to Library')}
             </Button>
           ) : null}
         </div>

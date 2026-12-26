@@ -5,6 +5,7 @@ import Modal from '@/components/Shared/Modal/Modal';
 import Input from '@/components/Shared/Input/Input';
 import Button from '@/components/Shared/Button/Button';
 import { useToast } from '@/hooks/useToast';
+import { useI18n } from '@/i18n/useI18n';
 import { ensureGameRecord } from '@/features/games/mutations';
 import styles from '@/components/GameSearchModal/GameSearchModal.module.css';
 import { GameResult } from '@/types';
@@ -17,6 +18,7 @@ interface Props {
 }
 
 export default function GameSearchModal({ onSelect, onClose, existingGameIds }: Props) {
+  const { tr } = useI18n();
   const [query, setQuery] = useState('');
   const [submittedQuery, setSubmittedQuery] = useState('');
   const { showToast } = useToast();
@@ -40,27 +42,27 @@ export default function GameSearchModal({ onSelect, onClose, existingGameIds }: 
       const gameId = await selectMutation.mutateAsync(game);
       onSelect({ id: gameId, title: game.title, coverUrl: game.cover_url });
     } catch {
-      showToast('Erro ao adicionar jogo.', 'error');
+      showToast(tr('Erro ao adicionar jogo.', 'Failed to add game.'), 'error');
     }
   };
 
   const results = searchQuery.data ?? [];
   const backendError = searchQuery.error as { response?: { data?: { detail?: string } } } | null;
   const error = searchQuery.isError
-    ? backendError?.response?.data?.detail || 'Erro ao buscar jogos no servidor.'
+    ? backendError?.response?.data?.detail || tr('Erro ao buscar jogos no servidor.', 'Failed to search games on the server.')
     : null;
 
   return (
     <Modal open onClose={onClose} maxWidth="500px" showCloseButton>
       <div className={styles.header}>
-        <h3>Adicionar Jogo</h3>
+        <h3>{tr('Adicionar Jogo', 'Add Game')}</h3>
       </div>
 
       <div className={styles.searchRow}>
         <Input
           type="text"
-          aria-label="Pesquisar jogo para adicionar"
-          placeholder="Pesquisar jogo..."
+          aria-label={tr('Pesquisar jogo para adicionar', 'Search game to add')}
+          placeholder={tr('Pesquisar jogo...', 'Search game...')}
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           onKeyDown={(e) => e.key === 'Enter' && handleSearch()}
@@ -72,7 +74,7 @@ export default function GameSearchModal({ onSelect, onClose, existingGameIds }: 
           disabled={searchQuery.isFetching || query.trim().length < 3}
           className={styles.searchButton}
         >
-          {searchQuery.isFetching ? '...' : 'Buscar'}
+          {searchQuery.isFetching ? '...' : tr('Buscar', 'Search')}
         </Button>
       </div>
 
@@ -93,7 +95,7 @@ export default function GameSearchModal({ onSelect, onClose, existingGameIds }: 
               onClick={() => !alreadyAdded && handleSelect(game)}
               disabled={alreadyAdded}
               aria-pressed={alreadyAdded}
-              aria-label={alreadyAdded ? `${game.title} já está adicionado` : `Adicionar ${game.title}`}
+              aria-label={alreadyAdded ? `${game.title} ${tr('já está adicionado', 'is already added')}` : `${tr('Adicionar', 'Add')} ${game.title}`}
             >
               {game.cover_url ? (
                 <img src={getBestGameCover(game)} alt={game.title} className={styles.cover} />
@@ -101,7 +103,7 @@ export default function GameSearchModal({ onSelect, onClose, existingGameIds }: 
                 <div className={styles.noCover}>{game.title.substring(0, 2).toUpperCase()}</div>
               )}
               <span className={styles.resultTitle}>{game.title}</span>
-              {alreadyAdded && <span className={styles.addedBadge}>Adicionado</span>}
+              {alreadyAdded && <span className={styles.addedBadge}>{tr('Adicionado', 'Added')}</span>}
             </button>
           );
         })}

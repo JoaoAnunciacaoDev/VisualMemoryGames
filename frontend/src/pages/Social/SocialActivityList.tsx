@@ -1,23 +1,27 @@
 import { Link } from '@tanstack/react-router';
 import type { Activity } from '@/features/social/queries';
+import { useI18n } from '@/i18n/useI18n';
 import { formatDateTime } from '@/utils/date';
 import styles from './Social.module.css';
 
-function actionText(activity: Activity) {
-  if (activity.action_type === 'ADDED') return 'adicionou à biblioteca';
-  if (activity.action_type === 'UPDATED_STATUS') return `mudou o status para ${activity.context?.replace('_', ' ')}`;
-  if (activity.action_type === 'RATED') return `avaliou com ${activity.context} estrelas`;
-  if (activity.action_type === 'PLATINUM') return 'platinou';
-  return 'interagiu com';
-}
-
 function ActivityHeader({ activity }: { activity: Activity }) {
+  const { tr, translateStatus } = useI18n();
   const userLink = <span className={styles.username}><Link to="/profile/$userId" params={{ userId: activity.username }}>{activity.username}</Link></span>;
-  if (activity.action_type === 'FOLLOW' && activity.target_user) return <>{userLink} começou a seguir <span className={styles.targetUsername}><Link to="/profile/$userId" params={{ userId: activity.target_user.username }}>{activity.target_user.username}</Link></span></>;
+  if (activity.action_type === 'FOLLOW' && activity.target_user) return <>{userLink} {tr('começou a seguir', 'started following')} <span className={styles.targetUsername}><Link to="/profile/$userId" params={{ userId: activity.target_user.username }}>{activity.target_user.username}</Link></span></>;
   if ((activity.action_type === 'CREATED_TIERLIST' || activity.action_type === 'UPDATED_TIERLIST') && activity.tierlist_id) {
-    return <>{userLink} {activity.action_type === 'CREATED_TIERLIST' ? 'criou' : 'atualizou'} a Tier List <span className={styles.tierlistLink}><Link to="/tierlists/$id" params={{ id: activity.tierlist_id }}>{activity.tierlist_title}</Link></span></>;
+    return <>{userLink} {activity.action_type === 'CREATED_TIERLIST' ? tr('criou', 'created') : tr('atualizou', 'updated')} {tr('a Tier List', 'the Tier List')} <span className={styles.tierlistLink}><Link to="/tierlists/$id" params={{ id: activity.tierlist_id }}>{activity.tierlist_title}</Link></span></>;
   }
-  return <>{userLink} <span className={styles.actionText}>{actionText(activity)}</span> <span className={styles.gameTitle}>{activity.game?.title}</span></>;
+  const statusLabel = activity.context ? translateStatus(activity.context.replace('_', ' ')) : '';
+  const text = activity.action_type === 'ADDED'
+    ? tr('adicionou à biblioteca', 'added to library')
+    : activity.action_type === 'UPDATED_STATUS'
+      ? `${tr('mudou o status para', 'changed status to')} ${statusLabel}`
+      : activity.action_type === 'RATED'
+        ? `${tr('avaliou com', 'rated')} ${activity.context} ${tr('estrelas', 'stars')}`
+        : activity.action_type === 'PLATINUM'
+          ? tr('platinou', 'platinized')
+          : tr('interagiu com', 'interacted with');
+  return <>{userLink} <span className={styles.actionText}>{text}</span> <span className={styles.gameTitle}>{activity.game?.title}</span></>;
 }
 
 export default function SocialActivityList({ activities, emptyMessage }: { activities: Activity[]; emptyMessage: string }) {

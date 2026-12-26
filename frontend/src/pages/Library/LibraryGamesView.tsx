@@ -1,3 +1,4 @@
+import { useI18n } from '@/i18n/useI18n';
 import type { LibraryGame } from '@/types';
 import type { GroupMode } from './Library.types';
 import LibraryGameGrid from './LibraryGameGrid';
@@ -24,14 +25,21 @@ export default function LibraryGamesView({
   onToggleStatusCollapse,
   onSelectGame,
 }: Props) {
+  const { tr } = useI18n();
   const mode: GroupMode = groupMode ?? (groupByStatus ? 'status' : 'none');
 
   if (filteredGames.length === 0) {
     return (
       <div className={styles.emptyState}>
         {games.length === 0
-          ? 'Sua biblioteca está vazia. Vá na aba "Pesquisar / Adicionar" para buscar jogos!'
-          : 'Nenhum jogo encontrado com os filtros aplicados.'}
+          ? tr(
+              'Sua biblioteca está vazia. Vá na aba "Pesquisar / Adicionar" para buscar jogos!',
+              'Your library is empty. Go to the "Search / Add" tab to find games!',
+            )
+          : tr(
+              'Nenhum jogo encontrado com os filtros aplicados.',
+              'No games found matching the active filters.',
+            )}
       </div>
     );
   }

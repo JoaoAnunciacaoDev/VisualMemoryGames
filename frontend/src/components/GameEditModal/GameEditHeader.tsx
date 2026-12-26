@@ -44,7 +44,7 @@ export default function GameEditHeader({
   onFavoriteChange,
   onClose,
 }: Props) {
-  const { t } = useI18n();
+  const { t, tr, translateStatus } = useI18n();
   const resolvedStatus = status || 'Na biblioteca';
 
   return (
@@ -55,14 +55,14 @@ export default function GameEditHeader({
           className={styles.coverWrapper}
           onClick={() => onToggleEditField('cover')}
           disabled={disabled}
-          aria-label="Alterar capa"
+          aria-label={tr('Alterar capa', 'Change cover')}
         >
           {displayCover
             ? <img src={displayCover} alt={game.title} className={styles.cover} />
-            : <span className={styles.coverPlaceholderSmall}>Sem capa</span>}
+            : <span className={styles.coverPlaceholderSmall}>{tr('Sem capa', 'No cover')}</span>}
           <span className={styles.coverHoverOverlay}>
             <span className={styles.coverPencilIcon}><Pencil aria-hidden="true" /></span>
-            <span className={styles.coverHoverTooltip}>Alterar capa</span>
+            <span className={styles.coverHoverTooltip}>{tr('Alterar capa', 'Change cover')}</span>
           </span>
         </button>
 
@@ -124,7 +124,7 @@ export default function GameEditHeader({
           ) : game.release_year ? <span className={styles.headerYear}>{game.release_year}</span> : null}
 
           <span className={`${styles.statusTag} ${styles[`status_${resolvedStatus.replace(/\s+/g, '_')}`]}`}>
-            {resolvedStatus.toUpperCase()}
+            {translateStatus(resolvedStatus).toUpperCase()}
           </span>
         </div>
       </div>
@@ -146,8 +146,8 @@ export default function GameEditHeader({
           className={styles.favoriteHeaderBtn}
           onClick={() => onFavoriteChange(!favorite)}
           disabled={disabled}
-          aria-label={favorite ? 'Remover dos favoritos' : 'Adicionar aos favoritos'}
-          title={favorite ? 'Remover dos Favoritos' : 'Adicionar aos Favoritos'}
+          aria-label={favorite ? tr('Remover dos favoritos', 'Remove from favorites') : tr('Adicionar aos favoritos', 'Add to favorites')}
+          title={favorite ? tr('Remover dos Favoritos', 'Remove from Favorites') : tr('Adicionar aos Favoritos', 'Add to Favorites')}
         >
           <Star aria-hidden="true" fill={favorite ? 'currentColor' : 'none'} />
         </button>
@@ -156,8 +156,8 @@ export default function GameEditHeader({
           className={styles.closeHeaderBtn}
           onClick={onClose}
           disabled={closeDisabled}
-          aria-label="Fechar"
-          title="Fechar"
+          aria-label={tr('Fechar', 'Close')}
+          title={tr('Fechar', 'Close')}
         >
           <X aria-hidden="true" />
         </button>

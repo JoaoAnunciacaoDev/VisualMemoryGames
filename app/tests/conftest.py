@@ -50,16 +50,19 @@ def client(db_session):
     import app.routers.gog as gog_router
     import app.routers.steam as steam_router
     import app.services.external_cache as external_cache
+    import app.services.metadata_enrichment as metadata_enrichment
 
     orig_steam = steam_router.db_session_maker
     orig_gog = gog_router.db_session_maker
     orig_epic = epic_router.db_session_maker
     orig_cache = external_cache.db_session_maker
+    orig_enrich = metadata_enrichment.db_session_maker
 
     steam_router.db_session_maker = TestingSessionLocal
     gog_router.db_session_maker = TestingSessionLocal
     epic_router.db_session_maker = TestingSessionLocal
     external_cache.db_session_maker = TestingSessionLocal
+    metadata_enrichment.db_session_maker = TestingSessionLocal
 
     with TestClient(app) as c:
         yield c
@@ -69,6 +72,7 @@ def client(db_session):
     gog_router.db_session_maker = orig_gog
     epic_router.db_session_maker = orig_epic
     external_cache.db_session_maker = orig_cache
+    metadata_enrichment.db_session_maker = orig_enrich
 
 
 @pytest.fixture

@@ -77,7 +77,9 @@ def _referenced_file_ids(scene_json: dict[str, Any]) -> set[str]:
     return referenced
 
 
-def _build_board_response(user_game: UserGame, board: UserGameBoard | None) -> BoardResponse:
+def _build_board_response(
+    user_game: UserGame, board: UserGameBoard | None, *, read_only: bool = False
+) -> BoardResponse:
     quota_bytes = _max_images_total_bytes()
     if board is None:
         return BoardResponse(
@@ -89,6 +91,7 @@ def _build_board_response(user_game: UserGame, board: UserGameBoard | None) -> B
             images_quota_bytes=quota_bytes,
             version=0,
             updated_at=None,
+            read_only=read_only,
         )
 
     raw_meta = board.images_metadata if isinstance(board.images_metadata, dict) else {}
@@ -110,6 +113,7 @@ def _build_board_response(user_game: UserGame, board: UserGameBoard | None) -> B
         images_quota_bytes=quota_bytes,
         version=int(board.version or 1),
         updated_at=board.updated_at,
+        read_only=read_only,
     )
 
 
@@ -119,14 +123,20 @@ def get_user_game_board(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """Retorna a lousa digital privada do jogo (ou uma cena vazia se ainda não existir)."""
-    db_user_game: UserGame = get_owned_or_raise(UserGame, user_game_id, str(current_user.id), db)
+    """Retorna a lousa digital do jogo (dono em modo edição, admin em modo leitura)."""
+    if current_user.is_admin:
+        db_user_game = db.query(UserGame).filter(UserGame.id == user_game_id).first()
+        if not db_user_game:
+            raise HTTPException(status_code=404, detail="Jogo não encontrado na biblioteca.")
+    else:
+        db_user_game = get_owned_or_raise(UserGame, user_game_id, str(current_user.id), db)
     board = (
         db.query(UserGameBoard)
         .filter(UserGameBoard.user_game_id == db_user_game.id)
         .first()
     )
-    return _build_board_response(db_user_game, board)
+    read_only = str(db_user_game.user_id) != str(current_user.id)
+    return _build_board_response(db_user_game, board, read_only=read_only)
 
 
 @router.put("/{user_game_id}/board", response_model=BoardResponse)

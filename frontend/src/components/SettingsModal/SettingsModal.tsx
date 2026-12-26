@@ -41,9 +41,13 @@ export default function SettingsModal({ onClose, onLogout }: Props) {
             <ProfileSettingsForm
               username={account.profile.username}
               isPublic={account.profile.isPublic}
+              sessionsPublic={account.profile.sessionsPublic}
+              achievementsPublic={account.profile.achievementsPublic}
               isSubmitting={account.isSubmitting}
               onUsernameChange={account.profile.setUsername}
               onVisibilityChange={account.profile.setIsPublic}
+              onSessionsPublicChange={account.profile.setSessionsPublic}
+              onAchievementsPublicChange={account.profile.setAchievementsPublic}
               onSubmit={account.profile.submit}
             />
           )}

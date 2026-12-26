@@ -189,3 +189,99 @@ def test_hard_delete_user(client, admin_headers, db_session):
     db_session.expire_all()
     user_check = db_session.query(User).filter(User.id == user_id).first()
     assert user_check is None
+
+
+def test_admin_can_inspect_private_content_and_user_privacy_toggles(
+    client, auth_headers, second_user_headers, admin_headers, db_session
+):
+    tester = db_session.query(User).filter(User.username == "tester").first()
+
+    # Cria jogo, lousa, sessão, conquista e tierlist privada para o tester
+    ug_resp = client.post(
+        "/user-games/from-catalog",
+        json={
+            "external_id": 65432,
+            "title": "Celeste",
+            "cover_url": "https://example.com/celeste.jpg",
+            "release_year": 2018,
+            "platforms": ["PC"],
+            "genres": ["Platform"],
+        },
+        headers=auth_headers,
+    )
+    ug_id = ug_resp.json()["id"]
+    client.put(f"/user-games/{ug_id}", json={"status": "Jogando"}, headers=auth_headers)
+    client.put(
+        f"/user-games/{ug_id}/board",
+        json={"scene_json": {"elements": [{"id": "n1", "type": "text"}], "appState": {}}},
+        headers=auth_headers,
+    )
+    client.post(
+        f"/user-games/{ug_id}/sessions",
+        json={"played_on": "2026-12-26", "duration_minutes": 45, "notes": "Capítulo 1"},
+        headers=auth_headers,
+    )
+    client.post(
+        f"/user-games/{ug_id}/achievements",
+        json={"name": "Morango Dourado", "content_scope": "base", "play_mode": "singleplayer"},
+        headers=auth_headers,
+    )
+    tl_resp = client.post(
+        "/tierlists/",
+        json={"title": "Tier Privada", "is_public": False},
+        headers=auth_headers,
+    )
+    tl_id = tl_resp.json()["id"]
+
+    # 1. Admin consegue inspecionar tudo via overview e abrir recursos privados
+    overview = client.get(f"/admin/users/{tester.id}/overview", headers=admin_headers)
+    assert overview.status_code == 200
+    ov = overview.json()
+    assert ov["counts"]["boards"] == 1
+    assert ov["counts"]["tierlists"] == 1
+    assert ov["counts"]["sessions"] == 1
+    assert ov["counts"]["achievements"] == 1
+
+    admin_tl = client.get(f"/tierlists/{tl_id}", headers=admin_headers)
+    assert admin_tl.status_code == 200
+
+    admin_board = client.get(f"/user-games/{ug_id}/board", headers=admin_headers)
+    assert admin_board.status_code == 200
+    assert admin_board.json()["read_only"] is True
+
+    assert client.get(f"/user-games/{ug_id}/sessions", headers=admin_headers).status_code == 200
+    assert (
+        client.get(f"/user-games/{ug_id}/achievements", headers=admin_headers).status_code == 200
+    )
+
+    # 2. Outro usuário comum é bloqueado enquanto privado, mas vê após usuário liberar
+    assert (
+        client.get(f"/user-games/{ug_id}/sessions", headers=second_user_headers).status_code == 403
+    )
+    assert (
+        client.get(f"/user-games/{ug_id}/achievements", headers=second_user_headers).status_code
+        == 403
+    )
+
+    vis = client.patch(
+        "/users/me/visibility",
+        json={"is_public": True, "sessions_public": True, "achievements_public": True},
+        headers=auth_headers,
+    )
+    assert vis.status_code == 200
+    assert vis.json()["sessions_public"] is True
+    assert vis.json()["achievements_public"] is True
+
+    assert (
+        client.get(f"/user-games/{ug_id}/sessions", headers=second_user_headers).status_code == 200
+    )
+    assert (
+        client.get(f"/user-games/{ug_id}/achievements", headers=second_user_headers).status_code
+        == 200
+    )
+    # Lousa continua privada para outros usuários comuns
+    assert client.get(f"/user-games/{ug_id}/board", headers=second_user_headers).status_code in (
+        403,
+        404,
+    )
+

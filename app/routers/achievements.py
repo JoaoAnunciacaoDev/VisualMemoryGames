@@ -43,13 +43,29 @@ def _build_summary(items: List[UserGameAchievement]) -> AchievementSummaryRespon
 
 
 def _get_accessible_user_game(user_game_id: str, current_user: User, db: Session) -> UserGame:
-    """Permite acesso ao dono do jogo ou a administradores."""
-    if current_user.is_admin:
-        db_user_game = db.query(UserGame).filter(UserGame.id == user_game_id).first()
-        if not db_user_game:
-            raise HTTPException(status_code=404, detail="Jogo não encontrado na biblioteca.")
+    """Permite acesso ao dono, a admins ou a visitantes se conquistas forem públicas."""
+    db_user_game = db.query(UserGame).filter(UserGame.id == user_game_id).first()
+    if not db_user_game:
+        raise HTTPException(status_code=404, detail="Jogo não encontrado na biblioteca.")
+
+    target_user = db_user_game.user
+    if str(target_user.id) == str(current_user.id) or current_user.is_admin:
         return db_user_game
-    return get_owned_or_raise(UserGame, user_game_id, str(current_user.id), db)
+
+    if not target_user.achievements_public:
+        raise HTTPException(status_code=403, detail="Sem permissão para ver estas conquistas.")
+
+    from app.models.follow import Follow
+
+    is_following = (
+        db.query(Follow)
+        .filter(Follow.follower_id == current_user.id, Follow.following_id == target_user.id)
+        .first()
+        is not None
+    )
+    if not target_user.is_public and not is_following:
+        raise HTTPException(status_code=403, detail="Sem permissão para ver estas conquistas.")
+    return db_user_game
 
 
 @router.get("/{user_game_id}/achievements", response_model=AchievementListResponse)

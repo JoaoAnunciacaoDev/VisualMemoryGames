@@ -261,7 +261,12 @@ def update_visibility(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    current_user.is_public = visibility_update.is_public
+    if visibility_update.is_public is not None:
+        current_user.is_public = visibility_update.is_public
+    if visibility_update.sessions_public is not None:
+        current_user.sessions_public = visibility_update.sessions_public
+    if visibility_update.achievements_public is not None:
+        current_user.achievements_public = visibility_update.achievements_public
     db.commit()
     db.refresh(current_user)
     return current_user

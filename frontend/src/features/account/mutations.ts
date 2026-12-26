@@ -3,12 +3,22 @@ import api from '@/services/api';
 export async function updateAccountProfile({
   username,
   isPublic,
+  sessionsPublic,
+  achievementsPublic,
 }: {
   username?: string;
   isPublic?: boolean;
+  sessionsPublic?: boolean;
+  achievementsPublic?: boolean;
 }) {
   if (username !== undefined) await api.put('/users/me', { username });
-  if (isPublic !== undefined) await api.patch('/users/me/visibility', { is_public: isPublic });
+  const visibilityPayload: Record<string, boolean> = {};
+  if (isPublic !== undefined) visibilityPayload.is_public = isPublic;
+  if (sessionsPublic !== undefined) visibilityPayload.sessions_public = sessionsPublic;
+  if (achievementsPublic !== undefined) visibilityPayload.achievements_public = achievementsPublic;
+  if (Object.keys(visibilityPayload).length > 0) {
+    await api.patch('/users/me/visibility', visibilityPayload);
+  }
 }
 
 export const changeAccountPassword = (input: { currentPassword: string; newPassword: string }) =>

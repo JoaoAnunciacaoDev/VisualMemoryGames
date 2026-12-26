@@ -669,8 +669,27 @@ def get_user_game_sessions(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """Lista as sessões de jogo privadas do usuário para um jogo da biblioteca."""
-    db_user_game: UserGame = get_owned_or_raise(UserGame, user_game_id, str(current_user.id), db)
+    """Lista as sessões de jogo (dono, admin ou público se autorizado pelo usuário)."""
+    db_user_game = db.query(UserGame).filter(UserGame.id == user_game_id).first()
+    if not db_user_game:
+        raise HTTPException(status_code=404, detail="Jogo não encontrado na biblioteca.")
+
+    target_user = db_user_game.user
+    is_owner = str(target_user.id) == str(current_user.id)
+    if not is_owner and not current_user.is_admin:
+        if not target_user.sessions_public:
+            raise HTTPException(status_code=403, detail="Sem permissão para ver estas sessões.")
+        from app.models.follow import Follow
+
+        is_following = (
+            db.query(Follow)
+            .filter(Follow.follower_id == current_user.id, Follow.following_id == target_user.id)
+            .first()
+            is not None
+        )
+        if not target_user.is_public and not is_following:
+            raise HTTPException(status_code=403, detail="Sem permissão para ver estas sessões.")
+
     return (
         db.query(UserGameSession)
         .filter(UserGameSession.user_game_id == db_user_game.id)

@@ -81,6 +81,8 @@ class UserResponse(UserBase):
     id: str
     is_admin: bool = False
     is_public: bool = False
+    sessions_public: bool = False
+    achievements_public: bool = False
     is_deleted: bool = False
     created_at: Optional[datetime] = None
     last_active_at: Optional[datetime] = None
@@ -90,7 +92,9 @@ class UserResponse(UserBase):
 
 
 class UserVisibilityUpdate(BaseModel):
-    is_public: bool
+    is_public: Optional[bool] = None
+    sessions_public: Optional[bool] = None
+    achievements_public: Optional[bool] = None
 
 
 class UserPasswordChange(BaseModel):

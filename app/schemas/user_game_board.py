@@ -24,6 +24,7 @@ class BoardResponse(BaseModel):
     images_quota_bytes: int
     version: int
     updated_at: Optional[datetime] = None
+    read_only: bool = False
 
 
 class BoardImageUploadResponse(BaseModel):

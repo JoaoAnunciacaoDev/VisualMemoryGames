@@ -22,6 +22,7 @@ export interface BoardData {
   images_quota_bytes: number;
   version: number;
   updated_at: string | null;
+  read_only?: boolean;
 }
 
 export interface BoardImageUploadResult {

@@ -6,6 +6,7 @@ export interface ExcalidrawCanvasProps {
   initialElements: Record<string, unknown>[];
   initialAppState?: Record<string, unknown>;
   initialFiles: Record<string, ExcalidrawBinaryFile>;
+  readOnly?: boolean;
   onChange: (
     elements: readonly Record<string, unknown>[],
     appState: Record<string, unknown>,
@@ -21,6 +22,7 @@ export default function ExcalidrawCanvas({
   initialElements,
   initialAppState,
   initialFiles,
+  readOnly = false,
   onChange,
   onApiReady,
 }: ExcalidrawCanvasProps) {
@@ -36,6 +38,7 @@ export default function ExcalidrawCanvas({
     <Excalidraw
       theme="dark"
       langCode="pt-BR"
+      viewModeEnabled={readOnly}
       gridModeEnabled={
         typeof initialAppState?.gridModeEnabled === 'boolean'
           ? initialAppState.gridModeEnabled

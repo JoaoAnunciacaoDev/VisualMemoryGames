@@ -1,10 +1,12 @@
-import { useDeferredValue } from 'react';
+import { useDeferredValue, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import { ConfirmModal, Input, Loader, PageTitle } from '@/components/Shared';
 import { validateAdminSearch } from '@/app/search';
 import { adminDashboardQuery } from '@/features/admin/queries';
+import type { User } from '@/types';
 import AdminStats from './AdminStats';
+import AdminUserInspectorModal from './AdminUserInspectorModal';
 import AdminUserTable from './AdminUserTable';
 import { useAdminActions } from './useAdminActions';
 import styles from './Admin.module.css';
@@ -14,6 +16,7 @@ export default function Admin() {
   const { q: searchTerm } = validateAdminSearch(useSearch({ strict: false }) as Record<string, unknown>);
   const dashboardQuery = useQuery(adminDashboardQuery(useDeferredValue(searchTerm)));
   const actions = useAdminActions();
+  const [inspectingUser, setInspectingUser] = useState<User | null>(null);
 
   return (
     <div className={styles.container}>
@@ -27,8 +30,17 @@ export default function Admin() {
       <div className={styles.tableContainer}>
         {dashboardQuery.isPending
           ? <Loader message="Carregando lista de usuários..." />
-          : <AdminUserTable users={dashboardQuery.data?.users ?? []} onToggleAdmin={actions.toggleAdmin} onToggleActive={actions.toggleActive} onDelete={actions.setDeletingUser} />}
+          : (
+            <AdminUserTable
+              users={dashboardQuery.data?.users ?? []}
+              onInspect={setInspectingUser}
+              onToggleAdmin={actions.toggleAdmin}
+              onToggleActive={actions.toggleActive}
+              onDelete={actions.setDeletingUser}
+            />
+          )}
       </div>
+      <AdminUserInspectorModal user={inspectingUser} onClose={() => setInspectingUser(null)} />
       <ConfirmModal
         isOpen={!!actions.deletingUser}
         title="Confirmar Exclusão Permanente"

@@ -91,7 +91,7 @@ def get_user_tierlists(
     query = db.query(TierList).options(
         joinedload(TierList.categories).joinedload(TierCategory.items).joinedload(TierItem.game)
     )
-    if str(user_id) != str(current_user.id):
+    if str(user_id) != str(current_user.id) and not current_user.is_admin:
         query = query.filter(TierList.user_id == user_id, TierList.is_public)
     else:
         query = query.filter(TierList.user_id == user_id)
@@ -119,7 +119,11 @@ def get_tierlist(
     if not tierlist:
         raise HTTPException(status_code=404, detail="Tier List não encontrada.")
 
-    if not tierlist.is_public and str(tierlist.user_id) != str(current_user.id):
+    if (
+        not tierlist.is_public
+        and str(tierlist.user_id) != str(current_user.id)
+        and not current_user.is_admin
+    ):
         raise HTTPException(status_code=403, detail="Sem permissão para ver esta tier list.")
 
     enrich_tierlist_with_custom_covers(tierlist, db)

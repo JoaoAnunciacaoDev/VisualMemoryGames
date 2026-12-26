@@ -16,6 +16,8 @@ export function useSettingsAccount(onClose: () => void, onLogout: () => void) {
   const [activeTab, setActiveTab] = useState<SettingsTab>('profile');
   const [newUsername, setNewUsername] = useState(user?.username || '');
   const [isPublic, setIsPublic] = useState(user?.is_public ?? false);
+  const [sessionsPublic, setSessionsPublic] = useState(user?.sessions_public ?? false);
+  const [achievementsPublic, setAchievementsPublic] = useState(user?.achievements_public ?? false);
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -40,6 +42,11 @@ export function useSettingsAccount(onClose: () => void, onLogout: () => void) {
       await profileMutation.mutateAsync({
         username: newUsername.trim() !== user?.username ? newUsername.trim() : undefined,
         isPublic: isPublic !== user?.is_public ? isPublic : undefined,
+        sessionsPublic: sessionsPublic !== (user?.sessions_public ?? false) ? sessionsPublic : undefined,
+        achievementsPublic:
+          achievementsPublic !== (user?.achievements_public ?? false)
+            ? achievementsPublic
+            : undefined,
       });
       showToast('Perfil atualizado com sucesso!', 'success');
       await reloadUser();
@@ -94,6 +101,10 @@ export function useSettingsAccount(onClose: () => void, onLogout: () => void) {
       setUsername: setNewUsername,
       isPublic,
       setIsPublic,
+      sessionsPublic,
+      setSessionsPublic,
+      achievementsPublic,
+      setAchievementsPublic,
       submit: updateProfile,
     },
     password: {

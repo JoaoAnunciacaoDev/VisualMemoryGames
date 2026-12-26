@@ -75,6 +75,7 @@ export default function GameBoardPage({ userGameId }: { userGameId: string }) {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const board = boardQuery.data;
+  const isReadOnly = Boolean(board?.read_only);
   const quotaBytes = board?.images_quota_bytes ?? 10 * 1024 * 1024;
 
   // Atualiza título da aba do navegador
@@ -138,7 +139,7 @@ export default function GameBoardPage({ userGameId }: { userGameId: string }) {
   );
 
   const saveToCloud = useCallback(async () => {
-    if (!board || isSavingRef.current) return;
+    if (!board || isReadOnly || isSavingRef.current) return;
     if (saveTimerRef.current) {
       clearTimeout(saveTimerRef.current);
       saveTimerRef.current = null;
@@ -227,6 +228,7 @@ export default function GameBoardPage({ userGameId }: { userGameId: string }) {
       appState: Record<string, unknown>,
       files: Record<string, ExcalidrawBinaryFile>,
     ) => {
+      if (isReadOnly) return;
       elementsRef.current = elements;
       appStateRef.current = appState;
       filesRef.current = files;
@@ -371,48 +373,56 @@ export default function GameBoardPage({ userGameId }: { userGameId: string }) {
         </div>
 
         <div className={styles.rightGroup}>
-          <span
-            className={`${styles.quotaBadge} ${quotaClass}`}
-            title="Uso de imagens na nuvem desta lousa"
-          >
-            <HardDrive aria-hidden="true" size={14} />
-            <span>
-              {formatBytes(usedBytes)} / {formatBytes(quotaBytes)}
+          {isReadOnly ? (
+            <span className={`${styles.quotaBadge} ${styles.quotaWarning}`}>
+              Modo leitura (Admin)
             </span>
-          </span>
+          ) : (
+            <>
+              <span
+                className={`${styles.quotaBadge} ${quotaClass}`}
+                title="Uso de imagens na nuvem desta lousa"
+              >
+                <HardDrive aria-hidden="true" size={14} />
+                <span>
+                  {formatBytes(usedBytes)} / {formatBytes(quotaBytes)}
+                </span>
+              </span>
 
-          <span className={styles.statusIndicator} role="status" aria-live="polite">
-            {saveStatus === 'saving' && (
-              <>
-                <Loader2 aria-hidden="true" size={14} className={styles.spinner} />
-                <span>Salvando...</span>
-              </>
-            )}
-            {saveStatus === 'saved' && (
-              <>
-                <Check aria-hidden="true" size={14} />
-                <span>Salvo</span>
-              </>
-            )}
-            {saveStatus === 'unsaved' && <span>Alterações pendentes</span>}
-            {saveStatus === 'quota_exceeded' && (
-              <span className={styles.statusError}>Nuvem pausada</span>
-            )}
-            {saveStatus === 'error' && (
-              <span className={styles.statusError}>Erro ao salvar</span>
-            )}
-          </span>
+              <span className={styles.statusIndicator} role="status" aria-live="polite">
+                {saveStatus === 'saving' && (
+                  <>
+                    <Loader2 aria-hidden="true" size={14} className={styles.spinner} />
+                    <span>Salvando...</span>
+                  </>
+                )}
+                {saveStatus === 'saved' && (
+                  <>
+                    <Check aria-hidden="true" size={14} />
+                    <span>Salvo</span>
+                  </>
+                )}
+                {saveStatus === 'unsaved' && <span>Alterações pendentes</span>}
+                {saveStatus === 'quota_exceeded' && (
+                  <span className={styles.statusError}>Nuvem pausada</span>
+                )}
+                {saveStatus === 'error' && (
+                  <span className={styles.statusError}>Erro ao salvar</span>
+                )}
+              </span>
 
-          <button
-            type="button"
-            className={styles.actionBtn}
-            onClick={() => void saveToCloud()}
-            disabled={saveStatus === 'saving' || saveStatus === 'quota_exceeded'}
-            title="Salvar na nuvem (Ctrl+S)"
-          >
-            <Save aria-hidden="true" size={15} />
-            <span className={styles.hideOnMobile}>Salvar</span>
-          </button>
+              <button
+                type="button"
+                className={styles.actionBtn}
+                onClick={() => void saveToCloud()}
+                disabled={saveStatus === 'saving' || saveStatus === 'quota_exceeded'}
+                title="Salvar na nuvem (Ctrl+S)"
+              >
+                <Save aria-hidden="true" size={15} />
+                <span className={styles.hideOnMobile}>Salvar</span>
+              </button>
+            </>
+          )}
 
           <button
             type="button"
@@ -424,15 +434,17 @@ export default function GameBoardPage({ userGameId }: { userGameId: string }) {
             <span className={styles.hideOnMobile}>Exportar</span>
           </button>
 
-          <button
-            type="button"
-            className={styles.actionBtn}
-            onClick={() => fileInputRef.current?.click()}
-            title="Importar arquivo .excalidraw"
-          >
-            <Upload aria-hidden="true" size={15} />
-            <span className={styles.hideOnMobile}>Importar</span>
-          </button>
+          {!isReadOnly && (
+            <button
+              type="button"
+              className={styles.actionBtn}
+              onClick={() => fileInputRef.current?.click()}
+              title="Importar arquivo .excalidraw"
+            >
+              <Upload aria-hidden="true" size={15} />
+              <span className={styles.hideOnMobile}>Importar</span>
+            </button>
+          )}
 
           <input
             ref={fileInputRef}
@@ -462,6 +474,7 @@ export default function GameBoardPage({ userGameId }: { userGameId: string }) {
             initialElements={board.scene_json.elements ?? []}
             initialAppState={board.scene_json.appState}
             initialFiles={initialFiles ?? {}}
+            readOnly={isReadOnly}
             onChange={handleCanvasChange}
             onApiReady={(apiHandle) => {
               excalidrawApiRef.current = apiHandle;

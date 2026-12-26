@@ -1,12 +1,17 @@
 from datetime import datetime, timezone
-from typing import Dict, List, Optional
+from typing import Any, Dict, List, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import case, func
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, joinedload
 
 from app.database import get_db
+from app.models.tierlist import TierList
 from app.models.user import User
+from app.models.user_game import UserGame
+from app.models.user_game_achievement import UserGameAchievement
+from app.models.user_game_board import UserGameBoard
+from app.models.user_game_session import UserGameSession
 from app.schemas.user import UserResponse
 from app.security import get_current_admin
 
@@ -132,3 +137,99 @@ def hard_delete_user(
     db.delete(user)
     db.commit()
     return None
+
+
+@router.get("/users/{user_id}/overview", response_model=Dict[str, Any])
+def get_admin_user_overview(
+    user_id: str,
+    db: Session = Depends(get_db),
+    admin: User = Depends(get_current_admin),
+):
+    """Retorna visão completa (incluindo conteúdos privados) de um usuário para inspeção admin."""
+    user = db.query(User).filter(User.id == user_id).first()
+    if not user:
+        raise HTTPException(status_code=404, detail="Usuário não encontrado.")
+
+    tierlists = (
+        db.query(TierList)
+        .filter(TierList.user_id == user.id)
+        .order_by(TierList.title.asc())
+        .all()
+    )
+    boards = (
+        db.query(UserGameBoard, UserGame)
+        .join(UserGame, UserGame.id == UserGameBoard.user_game_id)
+        .options(joinedload(UserGame.game))
+        .filter(UserGame.user_id == user.id)
+        .order_by(UserGameBoard.updated_at.desc())
+        .all()
+    )
+    library_games = (
+        db.query(UserGame)
+        .options(joinedload(UserGame.game))
+        .filter(UserGame.user_id == user.id)
+        .order_by(UserGame.id.asc())
+        .limit(100)
+        .all()
+    )
+    sessions_count = (
+        db.query(func.count(UserGameSession.id))
+        .join(UserGame, UserGame.id == UserGameSession.user_game_id)
+        .filter(UserGame.user_id == user.id)
+        .scalar()
+        or 0
+    )
+    achievements_count = (
+        db.query(func.count(UserGameAchievement.id))
+        .join(UserGame, UserGame.id == UserGameAchievement.user_game_id)
+        .filter(UserGame.user_id == user.id)
+        .scalar()
+        or 0
+    )
+
+    return {
+        "user": {
+            "id": str(user.id),
+            "username": user.username,
+            "email": user.email,
+            "is_public": user.is_public,
+            "sessions_public": user.sessions_public,
+            "achievements_public": user.achievements_public,
+            "is_admin": user.is_admin,
+            "is_deleted": user.is_deleted,
+        },
+        "counts": {
+            "games": len(library_games),
+            "tierlists": len(tierlists),
+            "boards": len(boards),
+            "sessions": int(sessions_count),
+            "achievements": int(achievements_count),
+        },
+        "tierlists": [
+            {
+                "id": str(tl.id),
+                "title": tl.title,
+                "is_public": bool(tl.is_public),
+            }
+            for tl in tierlists
+        ],
+        "boards": [
+            {
+                "user_game_id": str(ug.id),
+                "game_title": ug.game.title if ug.game else "Jogo",
+                "images_total_bytes": int(board.images_total_bytes or 0),
+                "updated_at": board.updated_at.isoformat() if board.updated_at else None,
+            }
+            for board, ug in boards
+        ],
+        "games": [
+            {
+                "id": str(ug.id),
+                "title": ug.game.title if ug.game else "Jogo",
+                "status": ug.status,
+                "rating": ug.rating,
+                "hours_played": ug.hours_played,
+            }
+            for ug in library_games
+        ],
+    }

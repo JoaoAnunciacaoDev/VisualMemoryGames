@@ -1400,21 +1400,6 @@
   min-width: 0;
 }
 
-.sessionSyncCheckbox {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  font-size: var(--font-size-xs);
-  color: var(--text);
-  cursor: pointer;
-  user-select: none;
-}
-
-.sessionSyncCheckbox input {
-  accent-color: var(--primary);
-  cursor: pointer;
-}
-
 .sessionCardBadges {
   display: flex;
   align-items: center;

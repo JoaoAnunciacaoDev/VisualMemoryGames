@@ -77,9 +77,6 @@ export default function GameEditModal({ game, onSave, onRemove, onClose }: Props
   const sessionsController = useGameSessions({
     userGameId: game.id,
     enabled: canReview,
-    onHoursSynced: (updatedHours) => {
-      updateField('hours_played', updatedHours);
-    },
   });
 
   useEffect(() => {

@@ -118,8 +118,6 @@ export interface UserGameSession {
   played_on: string;
   duration_minutes: number;
   notes: string | null;
-  synced_to_total: boolean;
   created_at: string;
   updated_at: string;
-  updated_hours_played?: number | null;
 }

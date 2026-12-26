@@ -29,11 +29,9 @@ export function formatDurationMinutes(totalMinutes: number): string {
 export function useGameSessions({
   userGameId,
   enabled,
-  onHoursSynced,
 }: {
   userGameId: string;
   enabled: boolean;
-  onHoursSynced: (updatedHours: number | null) => void;
 }) {
   const { showToast } = useToast();
   const queryClient = useQueryClient();
@@ -47,7 +45,6 @@ export function useGameSessions({
   const [hoursInput, setHoursInput] = useState('1');
   const [minutesInput, setMinutesInput] = useState('0');
   const [notes, setNotes] = useState('');
-  const [syncToTotal, setSyncToTotal] = useState(true);
 
   const saveMutation = useMutation({
     mutationFn: saveGameSession,
@@ -62,22 +59,16 @@ export function useGameSessions({
           return byDate !== 0 ? byDate : b.created_at.localeCompare(a.created_at);
         });
       });
-      if (saved.updated_hours_played !== undefined) {
-        onHoursSynced(saved.updated_hours_played);
-      }
     },
   });
 
   const deleteMutation = useMutation({
     mutationFn: deleteGameSession,
-    onSuccess: (result, variables) => {
+    onSuccess: (_result, variables) => {
       queryClient.setQueryData<UserGameSession[]>(
         sessionKeys.forGame(userGameId),
         (current = []) => current.filter((item) => item.id !== variables.sessionId),
       );
-      if (result.updated_hours_played !== undefined) {
-        onHoursSynced(result.updated_hours_played);
-      }
     },
   });
 
@@ -93,7 +84,6 @@ export function useGameSessions({
     setHoursInput('1');
     setMinutesInput('0');
     setNotes('');
-    setSyncToTotal(true);
   };
 
   const save = async () => {
@@ -110,18 +100,11 @@ export function useGameSessions({
       await saveMutation.mutateAsync({
         userGameId,
         sessionId: editingSessionId ?? undefined,
-        input: editingSessionId
-          ? {
-            played_on: playedOn,
-            duration_minutes: parsedDurationMinutes,
-            notes: notes.trim() || null,
-          }
-          : {
-            played_on: playedOn,
-            duration_minutes: parsedDurationMinutes,
-            notes: notes.trim() || null,
-            sync_to_total: syncToTotal,
-          },
+        input: {
+          played_on: playedOn,
+          duration_minutes: parsedDurationMinutes,
+          notes: notes.trim() || null,
+        },
       });
       showToast(
         editingSessionId ? 'Sessão atualizada com sucesso!' : 'Sessão registrada com sucesso!',
@@ -174,8 +157,6 @@ export function useGameSessions({
     parsedDurationMinutes,
     notes,
     setNotes,
-    syncToTotal,
-    setSyncToTotal,
     save,
     startEditing,
     cancelEditing: resetForm,

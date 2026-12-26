@@ -17,7 +17,6 @@ class UserGameSessionCreate(BaseModel):
     played_on: date
     duration_minutes: int = Field(..., ge=1, le=1440)
     notes: Optional[str] = None
-    sync_to_total: bool = True
 
     @field_validator("notes")
     @classmethod
@@ -42,9 +41,7 @@ class UserGameSessionResponse(BaseModel):
     played_on: date
     duration_minutes: int
     notes: Optional[str] = None
-    synced_to_total: bool
     created_at: datetime
     updated_at: datetime
-    updated_hours_played: Optional[float] = None
 
     model_config = ConfigDict(from_attributes=True)

@@ -138,10 +138,8 @@ describe('GameEditModal', () => {
         played_on: '2026-12-26',
         duration_minutes: 90,
         notes: 'Explorei a masmorra do deserto.',
-        synced_to_total: true,
         created_at: '2026-12-26T20:00:00',
         updated_at: '2026-12-26T20:00:00',
-        updated_hours_played: 51.5,
       },
     });
 
@@ -163,10 +161,8 @@ describe('GameEditModal', () => {
         expect.objectContaining({
           duration_minutes: 60,
           notes: 'Explorei a masmorra do deserto.',
-          sync_to_total: true,
         }),
       );
     });
-    expect(baseForm.updateField).toHaveBeenCalledWith('hours_played', 51.5);
   });
 });

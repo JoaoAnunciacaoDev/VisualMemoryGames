@@ -337,7 +337,7 @@ def test_add_catalog_game_to_library_single_request(client, auth_headers):
 
 
 def test_user_game_sessions_flow(client, auth_headers, second_user_headers, setup_game):
-    """Testa CRUD de sessões, privacidade e sincronização de horas jogadas."""
+    """Testa CRUD de sessões e privacidade sem alterar hours_played."""
     ug_response = client.post("/user-games/", json={"game_id": setup_game}, headers=auth_headers)
     ug_id = ug_response.json()["id"]
 
@@ -356,28 +356,25 @@ def test_user_game_sessions_flow(client, auth_headers, second_user_headers, setu
         headers=auth_headers,
     )
 
-    # 1. Cria sessão sincronizada (90 min = +1.5h -> 11.5h)
+    # 1. Cria sessão (não altera hours_played)
     created = client.post(
         f"/user-games/{ug_id}/sessions",
         json={
             "played_on": "2026-12-26",
             "duration_minutes": 90,
             "notes": "Derrotei o chefe da área inicial.",
-            "sync_to_total": True,
         },
         headers=auth_headers,
     )
     assert created.status_code == 201
     s1 = created.json()
     assert s1["duration_minutes"] == 90
-    assert s1["synced_to_total"] is True
-    assert s1["updated_hours_played"] == 11.5
 
     # 2. Outro usuário não pode ver sessões privadas
     forbidden = client.get(f"/user-games/{ug_id}/sessions", headers=second_user_headers)
     assert forbidden.status_code in (403, 404)
 
-    # 3. Atualiza duração da sessão para 120 min (+0.5h -> 12.0h)
+    # 3. Atualiza duração da sessão para 120 min
     updated = client.put(
         f"/user-games/{ug_id}/sessions/{s1['id']}",
         json={
@@ -388,17 +385,18 @@ def test_user_game_sessions_flow(client, auth_headers, second_user_headers, setu
     )
     assert updated.status_code == 200
     assert updated.json()["duration_minutes"] == 120
-    assert updated.json()["updated_hours_played"] == 12.0
 
-    # 4. Lista sessões
+    # 4. Lista sessões e garante que hours_played continuou 10.0
     listed = client.get(f"/user-games/{ug_id}/sessions", headers=auth_headers)
     assert listed.status_code == 200
     assert len(listed.json()) == 1
     assert listed.json()[0]["id"] == s1["id"]
 
-    # 5. Exclui sessão e reverte as 2h sincronizadas (-> 10.0h)
+    lib = client.get("/user-games/me", headers=auth_headers).json()
+    assert next(item for item in lib if item["id"] == ug_id)["hours_played"] == 10.0
+
+    # 5. Exclui sessão
     deleted = client.delete(f"/user-games/{ug_id}/sessions/{s1['id']}", headers=auth_headers)
-    assert deleted.status_code == 200
-    assert deleted.json()["updated_hours_played"] == 10.0
+    assert deleted.status_code == 204
 
 

@@ -661,21 +661,6 @@ def delete_user_game_review(
     return status.HTTP_204_NO_CONTENT
 
 
-def _adjust_user_game_hours(user_game: UserGame, delta_minutes: int) -> None:
-    """Ajusta hours_played com base na variação de minutos de uma sessão sincronizada."""
-    current_hours = float(user_game.hours_played or 0.0)
-    updated_hours = max(0.0, round(current_hours + (delta_minutes / 60.0), 2))
-    user_game.hours_played = updated_hours
-
-
-def _session_response(
-    session_entry: UserGameSession, user_game: UserGame
-) -> UserGameSessionResponse:
-    return UserGameSessionResponse.model_validate(session_entry).model_copy(
-        update={"updated_hours_played": user_game.hours_played}
-    )
-
-
 @router.get("/{user_game_id}/sessions", response_model=List[UserGameSessionResponse])
 def get_user_game_sessions(
     user_game_id: str,
@@ -686,7 +671,7 @@ def get_user_game_sessions(
 ):
     """Lista as sessões de jogo privadas do usuário para um jogo da biblioteca."""
     db_user_game: UserGame = get_owned_or_raise(UserGame, user_game_id, str(current_user.id), db)
-    sessions = (
+    return (
         db.query(UserGameSession)
         .filter(UserGameSession.user_game_id == db_user_game.id)
         .order_by(UserGameSession.played_on.desc(), UserGameSession.created_at.desc())
@@ -694,7 +679,6 @@ def get_user_game_sessions(
         .limit(limit)
         .all()
     )
-    return [_session_response(item, db_user_game) for item in sessions]
 
 
 @router.post(
@@ -708,7 +692,7 @@ def create_user_game_session(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """Registra uma nova sessão de jogatina e opcionalmente soma às horas totais."""
+    """Registra uma nova sessão de jogatina no diário do jogo."""
     db_user_game: UserGame = get_owned_or_raise(UserGame, user_game_id, str(current_user.id), db)
 
     if db_user_game.status in (GameStatus.WANT_TO_PLAY, GameStatus.IN_LIBRARY):
@@ -721,17 +705,12 @@ def create_user_game_session(
         played_on=session_data.played_on,
         duration_minutes=session_data.duration_minutes,
         notes=session_data.notes,
-        synced_to_total=session_data.sync_to_total,
+        synced_to_total=False,
     )
     db.add(db_session_entry)
-
-    if session_data.sync_to_total:
-        _adjust_user_game_hours(db_user_game, session_data.duration_minutes)
-
     db.commit()
     db.refresh(db_session_entry)
-    db.refresh(db_user_game)
-    return _session_response(db_session_entry, db_user_game)
+    return db_session_entry
 
 
 @router.put("/{user_game_id}/sessions/{session_id}", response_model=UserGameSessionResponse)
@@ -742,7 +721,7 @@ def update_user_game_session(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """Atualiza uma sessão registrada e ajusta o delta de horas caso esteja sincronizada."""
+    """Atualiza uma sessão registrada no diário."""
     db_user_game: UserGame = get_owned_or_raise(UserGame, user_game_id, str(current_user.id), db)
 
     db_session_entry = (
@@ -757,31 +736,23 @@ def update_user_game_session(
         raise HTTPException(status_code=404, detail="Sessão não encontrada.")
 
     update_data = session_update.model_dump(exclude_unset=True)
-    old_duration = db_session_entry.duration_minutes
-
     for key, value in update_data.items():
         setattr(db_session_entry, key, value)
-
-    if db_session_entry.synced_to_total and "duration_minutes" in update_data:
-        delta_minutes = db_session_entry.duration_minutes - old_duration
-        if delta_minutes != 0:
-            _adjust_user_game_hours(db_user_game, delta_minutes)
 
     db_session_entry.updated_at = datetime.now()
     db.commit()
     db.refresh(db_session_entry)
-    db.refresh(db_user_game)
-    return _session_response(db_session_entry, db_user_game)
+    return db_session_entry
 
 
-@router.delete("/{user_game_id}/sessions/{session_id}")
+@router.delete("/{user_game_id}/sessions/{session_id}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_user_game_session(
     user_game_id: str,
     session_id: str,
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """Remove uma sessão registrada e reverte as horas caso tenha sido sincronizada."""
+    """Remove uma sessão registrada do diário."""
     db_user_game: UserGame = get_owned_or_raise(UserGame, user_game_id, str(current_user.id), db)
 
     db_session_entry = (
@@ -795,10 +766,6 @@ def delete_user_game_session(
     if not db_session_entry:
         raise HTTPException(status_code=404, detail="Sessão não encontrada.")
 
-    if db_session_entry.synced_to_total and db_user_game.hours_played is not None:
-        _adjust_user_game_hours(db_user_game, -db_session_entry.duration_minutes)
-
     db.delete(db_session_entry)
     db.commit()
-    db.refresh(db_user_game)
-    return {"updated_hours_played": db_user_game.hours_played}
+    return None

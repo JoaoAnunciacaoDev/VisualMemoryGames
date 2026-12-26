@@ -3,14 +3,7 @@ import api from '@/services/api';
 import { fetchAllPages } from '@/services/pagination';
 import type { UserGameSession } from '@/types';
 
-export interface CreateSessionInput {
-  played_on: string;
-  duration_minutes: number;
-  notes: string | null;
-  sync_to_total: boolean;
-}
-
-export interface UpdateSessionInput {
+export interface SessionInput {
   played_on: string;
   duration_minutes: number;
   notes: string | null;
@@ -33,7 +26,7 @@ export async function saveGameSession({
 }: {
   userGameId: string;
   sessionId?: string;
-  input: CreateSessionInput | UpdateSessionInput;
+  input: SessionInput;
 }): Promise<UserGameSession> {
   if (sessionId) {
     const response = await api.put<UserGameSession>(
@@ -55,9 +48,6 @@ export async function deleteGameSession({
 }: {
   userGameId: string;
   sessionId: string;
-}): Promise<{ updated_hours_played?: number | null }> {
-  const response = await api.delete<{ updated_hours_played?: number | null }>(
-    `/user-games/${userGameId}/sessions/${sessionId}`,
-  );
-  return response.data ?? {};
+}): Promise<void> {
+  await api.delete(`/user-games/${userGameId}/sessions/${sessionId}`);
 }

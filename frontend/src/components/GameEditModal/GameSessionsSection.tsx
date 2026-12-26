@@ -117,18 +117,6 @@ export default function GameSessionsSection({ controller, disabled }: Props) {
           disabled={disabled}
         />
 
-        {!controller.editingSessionId && (
-          <label className={styles.sessionSyncCheckbox}>
-            <input
-              type="checkbox"
-              checked={controller.syncToTotal}
-              onChange={(event) => controller.setSyncToTotal(event.target.checked)}
-              disabled={disabled}
-            />
-            <span>Somar duração ao total de horas jogadas</span>
-          </label>
-        )}
-
         <div className={styles.reviewFormActionButtons}>
           <Button
             variant="primary"
@@ -209,7 +197,7 @@ export default function GameSessionsSection({ controller, disabled }: Props) {
       <ConfirmModal
         isOpen={sessionIdToDelete !== null}
         title="Excluir Sessão"
-        message="Tem certeza que deseja excluir esta sessão do histórico? Se ela foi somada às horas totais, o tempo será revertido."
+        message="Tem certeza que deseja excluir esta sessão do histórico? Esta ação não pode ser desfeita."
         confirmText="Sim, excluir"
         cancelText="Cancelar"
         isDestructive

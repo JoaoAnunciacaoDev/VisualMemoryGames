@@ -1,6 +1,7 @@
 import { useState, type MouseEvent, type KeyboardEvent } from 'react';
 import Card from '@/components/Shared/Card/Card';
 import Button from '@/components/Shared/Button/Button';
+import { useI18n } from '@/i18n/useI18n';
 import styles from '@/components/GameCard/GameCard.module.css';
 import { Check, X } from 'lucide-react';
 
@@ -25,6 +26,7 @@ export default function GameCard({
   onRemove,
   onClick,
 }: Props) {
+  const { t } = useI18n();
   const [isHoveringButton, setIsHoveringButton] = useState(false);
 
   const handleButtonClick = (e: MouseEvent) => {
@@ -79,10 +81,10 @@ export default function GameCard({
         >
           {isAdded && (isHoveringButton ? <X aria-hidden="true" size={16} /> : <Check aria-hidden="true" size={16} />)}
           {isAdding
-            ? 'Adicionando...'
+            ? t('library.adding')
             : isAdded
-              ? (isHoveringButton ? ' Remover da Biblioteca' : ' Adicionado')
-              : 'Adicionar à Biblioteca'}
+              ? (isHoveringButton ? t('library.remove') : t('library.added'))
+              : t('library.add')}
         </Button>
       </div>
     </Card>

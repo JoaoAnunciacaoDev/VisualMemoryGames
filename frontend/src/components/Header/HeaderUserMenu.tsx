@@ -1,7 +1,8 @@
 import { useEffect, useState, type MouseEvent } from 'react';
 import { useNavigate } from '@tanstack/react-router';
-import { Megaphone } from 'lucide-react';
+import { Globe, Megaphone } from 'lucide-react';
 import { validatePatchNotesSearch } from '@/app/search';
+import { useI18n } from '@/i18n/useI18n';
 import type { User } from '@/types';
 import styles from './Header.module.css';
 
@@ -20,6 +21,7 @@ export default function HeaderUserMenu({
   onOpenSettings,
   onLogout,
 }: Props) {
+  const { locale, toggleLocale, t } = useI18n();
   const navigate = useNavigate();
   const [dropdownOpen, setDropdownOpen] = useState(false);
 
@@ -44,11 +46,23 @@ export default function HeaderUserMenu({
     <div className={styles.navActions}>
       <button
         type="button"
+        className={styles.megaphoneBtn}
+        onClick={toggleLocale}
+        aria-label={t('nav.switchLanguage')}
+        title={t('nav.switchLanguage')}
+        style={{ gap: '4px', width: 'auto', padding: '0 8px', fontSize: '0.75rem', fontWeight: 700 }}
+      >
+        <Globe aria-hidden="true" size={15} />
+        <span>{locale === 'en' ? 'EN' : 'PT'}</span>
+      </button>
+
+      <button
+        type="button"
         className={`${styles.megaphoneBtn} ${hasUnreadPatchNotes ? styles.hasUnread : ''}`}
         onClick={() =>
           navigate({ to: '/patch-notes', search: validatePatchNotesSearch({}) })
         }
-        aria-label="Abrir notas de atualização"
+        aria-label={t('nav.patchNotes')}
         title="Patch Notes"
       >
         <Megaphone aria-hidden="true" size={18} />
@@ -73,13 +87,13 @@ export default function HeaderUserMenu({
               className={styles.dropdownItem}
               onClick={() => navigate({ to: '/profile' })}
             >
-              Ver Perfil
+              {t('nav.viewProfile')}
             </button>
             <button type="button" className={styles.dropdownItem} onClick={onOpenSettings}>
-              Configurações
+              {t('nav.settings')}
             </button>
             <button type="button" className={styles.dropdownItem} onClick={logout}>
-              Sair
+              {t('nav.logout')}
             </button>
           </div>
         )}

@@ -9,6 +9,7 @@ import type {
   RecommendationGameDetails,
 } from '@/features/recommendations/queries';
 import { useToast } from '@/hooks/useToast';
+import { useI18n } from '@/i18n/useI18n';
 import styles from './RecommendationCarousel.module.css';
 
 interface Props {
@@ -46,6 +47,7 @@ export default function RecommendationCard({
   onClose,
 }: Props) {
   const { showToast } = useToast();
+  const { t } = useI18n();
   const queryClient = useQueryClient();
   const [added, setAdded] = useState(false);
 
@@ -89,7 +91,7 @@ export default function RecommendationCard({
     || (game.source === 'igdb' ? `https://www.igdb.com/search?q=${encodeURIComponent(game.title)}` : null);
   const providerUrl =
     igdbUrl ?? (game.source === 'rawg' ? `https://rawg.io/games/${game.external_id}` : null);
-  const providerLabel = game.source === 'rawg' && !igdbUrl ? 'Ver no RAWG' : 'Ver no IGDB';
+  const providerLabel = game.source === 'rawg' && !igdbUrl ? t('rec.viewRawg') : t('rec.viewIgdb');
 
   const displayRating = details?.rating ?? game.rating ?? null;
   const displayGenres = details?.genres?.length ? details.genres : (game.genres ?? []);
@@ -148,7 +150,7 @@ export default function RecommendationCard({
 
       <div className={styles.cardContent}>
         <h4 className={styles.title}>{game.title}</h4>
-        <div className={styles.year}>{game.release_year || 'Ano Desconhecido'}</div>
+        <div className={styles.year}>{game.release_year || t('rec.unknownYear')}</div>
 
         {expanded && (
           <div className={styles.details} onClick={(event) => event.stopPropagation()}>
@@ -170,7 +172,7 @@ export default function RecommendationCard({
                   </div>
                 )}
                 <div className={`${styles.synopsis} scrollbar-visualmemory`}>
-                  {details?.synopsis || 'Sem descrição disponível.'}
+                  {details?.synopsis || t('rec.noSynopsis')}
                 </div>
                 <div className={styles.links}>
                   <Button
@@ -180,13 +182,13 @@ export default function RecommendationCard({
                   >
                     {added ? (
                       <>
-                        <Check aria-hidden="true" size={15} /> Adicionado
+                        <Check aria-hidden="true" size={15} /> {t('rec.added')}
                       </>
                     ) : addMutation.isPending ? (
-                      'Adicionando...'
+                      t('library.adding')
                     ) : (
                       <>
-                        <Plus aria-hidden="true" size={15} /> Adicionar à Biblioteca
+                        <Plus aria-hidden="true" size={15} /> {t('library.add')}
                       </>
                     )}
                   </Button>
@@ -197,7 +199,7 @@ export default function RecommendationCard({
                   )}
                   {details?.trailer_url && (
                     <Button variant="ghost" onClick={() => openExternalLink(details.trailer_url!)}>
-                      Abrir no YouTube
+                      {t('rec.openYoutube')}
                     </Button>
                   )}
                   {details?.stores && details.stores.length > 0 && (

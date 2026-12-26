@@ -1,6 +1,7 @@
 import { Excalidraw } from '@excalidraw/excalidraw';
 import '@excalidraw/excalidraw/index.css';
 import type { ExcalidrawBinaryFile } from '@/features/boards/queries';
+import { useI18n } from '@/i18n/useI18n';
 
 export interface ExcalidrawCanvasProps {
   initialElements: Record<string, unknown>[];
@@ -26,6 +27,7 @@ export default function ExcalidrawCanvas({
   onChange,
   onApiReady,
 }: ExcalidrawCanvasProps) {
+  const { excalidrawLangCode } = useI18n();
   // No tema escuro do Excalidraw, o canvas aplica filtro de inversão:
   // '#ffffff' vira fundo escuro (#121212), enquanto cores escuras como '#161822' ficariam claras.
   const rawBg = initialAppState?.viewBackgroundColor;
@@ -37,7 +39,7 @@ export default function ExcalidrawCanvas({
   return (
     <Excalidraw
       theme="dark"
-      langCode="pt-BR"
+      langCode={excalidrawLangCode}
       viewModeEnabled={readOnly}
       gridModeEnabled={
         typeof initialAppState?.gridModeEnabled === 'boolean'

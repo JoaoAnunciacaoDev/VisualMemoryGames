@@ -1,5 +1,6 @@
 import type { Dispatch, KeyboardEvent, SetStateAction } from 'react';
 import { ExternalLink, Pencil, Star, X } from 'lucide-react';
+import { useI18n } from '@/i18n/useI18n';
 import type { LibraryGame } from '@/types';
 import styles from './GameEditModal.module.css';
 
@@ -43,6 +44,7 @@ export default function GameEditHeader({
   onFavoriteChange,
   onClose,
 }: Props) {
+  const { t } = useI18n();
   const resolvedStatus = status || 'Na biblioteca';
 
   return (
@@ -133,11 +135,11 @@ export default function GameEditHeader({
           target="_blank"
           rel="noopener noreferrer"
           className={styles.boardHeaderLink}
-          aria-label="Abrir lousa digital em nova aba"
-          title="Abrir lousa digital em nova aba"
+          aria-label={t('modal.boardTooltip')}
+          title={t('modal.boardTooltip')}
         >
           <ExternalLink aria-hidden="true" size={14} />
-          <span>Lousa</span>
+          <span>{t('modal.board')}</span>
         </a>
         <button
           type="button"

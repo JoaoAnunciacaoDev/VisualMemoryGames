@@ -8,10 +8,12 @@ import {
   recommendationsQuery,
 } from '@/features/recommendations/queries';
 import { useToast } from '@/hooks/useToast';
+import { useI18n } from '@/i18n/useI18n';
 import styles from './Recommendations.module.css';
 
 export default function Recommendations() {
   const { showToast } = useToast();
+  const { t } = useI18n();
   const queryClient = useQueryClient();
   const { data: categories = [], isPending, isError } = useQuery(recommendationsQuery());
 
@@ -27,15 +29,15 @@ export default function Recommendations() {
   });
 
   if (isPending) {
-    return <Loader message="Buscando as melhores recomendações para você..." minHeight="80vh" />;
+    return <Loader message={t('rec.loading')} minHeight="80vh" />;
   }
 
-  if (isError) return <p className={styles.page}>Erro ao buscar recomendações.</p>;
+  if (isError) return <p className={styles.page}>{t('rec.error')}</p>;
 
   return (
     <div className={styles.page}>
       <div className={styles.pageHeader}>
-        <h1 className={styles.pageTitle}>Para Você</h1>
+        <h1 className={styles.pageTitle}>{t('rec.title')}</h1>
         {categories.length > 0 && (
           <Button
             variant="ghost"
@@ -47,13 +49,13 @@ export default function Recommendations() {
               size={15}
               className={refreshMutation.isPending ? styles.spinning : undefined}
             />
-            {refreshMutation.isPending ? 'Atualizando...' : 'Atualizar recomendações'}
+            {refreshMutation.isPending ? t('rec.refreshing') : t('rec.refresh')}
           </Button>
         )}
       </div>
 
       {categories.length === 0 ? (
-        <p>Ainda não temos recomendações suficientes. Adicione mais jogos à sua biblioteca, dê notas e favorite para gerarmos seu perfil!</p>
+        <p>{t('rec.empty')}</p>
       ) : (
         categories.map((category, index) => (
           <RecommendationCarousel

@@ -7,9 +7,11 @@ import {
   validateLibrarySearch,
   validateSocialSearch,
 } from '@/app/search';
+import { useI18n } from '@/i18n/useI18n';
 import styles from './Header.module.css';
 
 export default function HeaderNavigation({ isAdmin }: { isAdmin: boolean }) {
+  const { t } = useI18n();
   const navigate = useNavigate();
   const [menuOpen, setMenuOpen] = useState(false);
 
@@ -23,7 +25,7 @@ export default function HeaderNavigation({ isAdmin }: { isAdmin: boolean }) {
       <button
         type="button"
         className={styles.mobileMenuButton}
-        aria-label={menuOpen ? 'Fechar menu de navegação' : 'Abrir menu de navegação'}
+        aria-label={menuOpen ? t('nav.closeMenu') : t('nav.openMenu')}
         aria-expanded={menuOpen}
         aria-controls="primary-navigation-links"
         onClick={() => setMenuOpen((current) => !current)}
@@ -43,19 +45,19 @@ export default function HeaderNavigation({ isAdmin }: { isAdmin: boolean }) {
             })
           }
         >
-          Biblioteca
+          {t('nav.library')}
         </Button>
         <Button
           variant="ghost"
           onClick={() => navigateFromMenu(() => { void navigate({ to: '/tierlists' }); })}
         >
-          TierLists
+          {t('nav.tierlists')}
         </Button>
         <Button
           variant="ghost"
           onClick={() => navigateFromMenu(() => { void navigate({ to: '/recommendations' }); })}
         >
-          Recomendações
+          {t('nav.recommendations')}
         </Button>
         <Button
           variant="ghost"
@@ -65,7 +67,7 @@ export default function HeaderNavigation({ isAdmin }: { isAdmin: boolean }) {
             })
           }
         >
-          Social
+          {t('nav.social')}
         </Button>
         {isAdmin && (
           <Button
@@ -76,7 +78,7 @@ export default function HeaderNavigation({ isAdmin }: { isAdmin: boolean }) {
               })
             }
           >
-            Admin
+            {t('nav.admin')}
           </Button>
         )}
       </div>

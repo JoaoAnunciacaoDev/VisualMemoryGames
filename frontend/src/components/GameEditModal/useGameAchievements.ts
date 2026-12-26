@@ -13,6 +13,7 @@ import {
   type UpdateAchievementInput,
 } from '@/features/achievements/queries';
 import { useToast } from '@/hooks/useToast';
+import { useI18n } from '@/i18n/useI18n';
 import type {
   AchievementContentScope,
   AchievementPlayMode,
@@ -48,6 +49,7 @@ export function useGameAchievements({
   enabled: boolean;
 }) {
   const { showToast } = useToast();
+  const { steamLanguage } = useI18n();
   const queryClient = useQueryClient();
   const achievementsQuery = useQuery({
     ...userGameAchievementsQuery(userGameId),
@@ -292,7 +294,7 @@ export function useGameAchievements({
 
   const triggerSteamSync = () => {
     const parsedAppId = parseSteamAppId(manualAppId);
-    syncSteamMutation.mutate({ userGameId, steamAppId: parsedAppId });
+    syncSteamMutation.mutate({ userGameId, steamAppId: parsedAppId, language: steamLanguage });
   };
 
   const items = achievementsQuery.data?.items ?? EMPTY_ACHIEVEMENTS;

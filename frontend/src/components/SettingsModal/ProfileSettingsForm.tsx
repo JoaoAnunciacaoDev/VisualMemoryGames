@@ -1,5 +1,7 @@
 import type { FormEvent } from 'react';
 import { Button, Input } from '@/components/Shared';
+import type { Locale } from '@/i18n/translations';
+import { useI18n } from '@/i18n/useI18n';
 import styles from './SettingsModal.module.css';
 
 interface ProfileSettingsFormProps {
@@ -27,6 +29,8 @@ export default function ProfileSettingsForm({
   onAchievementsPublicChange,
   onSubmit,
 }: ProfileSettingsFormProps) {
+  const { locale, setLocale, t } = useI18n();
+
   return (
     <form onSubmit={onSubmit} className={styles.form}>
       <p className={styles.helpText}>
@@ -43,6 +47,26 @@ export default function ProfileSettingsForm({
           maxLength={30}
         />
       </label>
+
+      <label className={styles.label}>
+        {t('settings.language')}
+        <select
+          value={locale}
+          onChange={(event) => setLocale(event.target.value as Locale)}
+          disabled={isSubmitting}
+          style={{
+            padding: '10px',
+            borderRadius: '6px',
+            background: 'var(--input-bg, rgba(0,0,0,0.2))',
+            border: '1px solid var(--input-border, rgba(255,234,204,0.15))',
+            color: 'var(--text)',
+          }}
+        >
+          <option value="pt-BR">Português (Brasil)</option>
+          <option value="en">English</option>
+        </select>
+      </label>
+
       <div className={styles.visibilityToggle}>
         <label className={styles.checkboxLabel}>
           <input
@@ -51,7 +75,7 @@ export default function ProfileSettingsForm({
             onChange={(event) => onVisibilityChange(event.target.checked)}
             disabled={isSubmitting}
           />
-          <span>Tornar meu perfil público</span>
+          <span>{t('settings.publicProfile')}</span>
         </label>
         <p className={styles.helpTextSmall}>
           Perfis públicos podem ser encontrados na aba Social e seus seguidores verão suas
@@ -65,7 +89,7 @@ export default function ProfileSettingsForm({
             onChange={(event) => onSessionsPublicChange(event.target.checked)}
             disabled={isSubmitting}
           />
-          <span>Permitir que outros usuários vejam minhas sessões</span>
+          <span>{t('settings.publicSessions')}</span>
         </label>
 
         <label className={styles.checkboxLabel}>
@@ -75,14 +99,14 @@ export default function ProfileSettingsForm({
             onChange={(event) => onAchievementsPublicChange(event.target.checked)}
             disabled={isSubmitting}
           />
-          <span>Permitir que outros usuários vejam minhas conquistas</span>
+          <span>{t('settings.publicAchievements')}</span>
         </label>
         <p className={styles.helpTextSmall}>
-          Suas lousas digitais permanecem sempre privadas.
+          {t('settings.boardsPrivateHint')}
         </p>
       </div>
       <Button type="submit" disabled={isSubmitting} fullWidth>
-        {isSubmitting ? 'Salvando...' : 'Salvar Alterações'}
+        {isSubmitting ? t('settings.saving') : t('settings.saveChanges')}
       </Button>
     </form>
   );

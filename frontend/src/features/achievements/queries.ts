@@ -141,13 +141,15 @@ export async function deleteGameAchievement({
 export async function syncSteamAchievements({
   userGameId,
   steamAppId,
+  language = 'brazilian',
 }: {
   userGameId: string;
   steamAppId?: number;
+  language?: 'brazilian' | 'english';
 }): Promise<SteamAchievementSyncResult> {
   const response = await api.post<SteamAchievementSyncResult>(
     `/user-games/${userGameId}/achievements/sync-steam`,
-    steamAppId ? { steam_appid: steamAppId, language: 'brazilian' } : { language: 'brazilian' },
+    steamAppId ? { steam_appid: steamAppId, language } : { language },
   );
   return response.data;
 }

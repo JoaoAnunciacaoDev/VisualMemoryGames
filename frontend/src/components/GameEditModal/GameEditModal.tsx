@@ -6,6 +6,7 @@ import Modal from '@/components/Shared/Modal/Modal';
 import { useConfirmAction } from '@/hooks/useConfirmAction';
 import { type EditGamePayload, useGameEditForm } from '@/hooks/useGameEditForm';
 import { useToast } from '@/hooks/useToast';
+import { useI18n } from '@/i18n/useI18n';
 import type { LibraryGame } from '@/types';
 import { getApiErrorMessage } from '@/utils/apiError';
 import styles from './GameEditModal.module.css';
@@ -33,6 +34,7 @@ interface Props {
 
 export default function GameEditModal({ game, onSave, onRemove, onClose }: Props) {
   const { showToast } = useToast();
+  const { t } = useI18n();
   const {
     form,
     coverFile,
@@ -154,7 +156,7 @@ export default function GameEditModal({ game, onSave, onRemove, onClose }: Props
               onClick={() => setActiveTab('details')}
             >
               <SlidersHorizontal aria-hidden="true" size={15} />
-              <span>Detalhes</span>
+              <span>{t('modal.tab.details')}</span>
             </button>
             <button
               type="button"
@@ -164,7 +166,7 @@ export default function GameEditModal({ game, onSave, onRemove, onClose }: Props
               onClick={() => setActiveTab('sessions')}
             >
               <BookOpen aria-hidden="true" size={15} />
-              <span>Sessões</span>
+              <span>{t('modal.tab.sessions')}</span>
               {sessionsController.sessions.length > 0 && (
                 <span className={styles.modalTabCount}>{sessionsController.sessions.length}</span>
               )}
@@ -177,7 +179,7 @@ export default function GameEditModal({ game, onSave, onRemove, onClose }: Props
               onClick={() => setActiveTab('achievements')}
             >
               <Trophy aria-hidden="true" size={15} />
-              <span>Conquistas</span>
+              <span>{t('modal.tab.achievements')}</span>
               {achievementsController.summary.total > 0 && (
                 <span className={styles.modalTabCount}>
                   {achievementsController.summary.unlocked}/{achievementsController.summary.total}
@@ -192,7 +194,7 @@ export default function GameEditModal({ game, onSave, onRemove, onClose }: Props
               onClick={() => setActiveTab('reviews')}
             >
               <Star aria-hidden="true" size={15} />
-              <span>Avaliações</span>
+              <span>{t('modal.tab.reviews')}</span>
               {reviewsController.reviews.length > 0 && (
                 <span className={styles.modalTabCount}>{reviewsController.reviews.length}</span>
               )}
@@ -255,10 +257,10 @@ export default function GameEditModal({ game, onSave, onRemove, onClose }: Props
 
         <div className={styles.footer}>
           <Button variant="primary" onClick={() => void handleSubmit()} fullWidth disabled={isBusy} className={styles.gradientSaveBtn}>
-            {isSaving ? 'Salvando...' : 'Salvar'}
+            {isSaving ? t('modal.saving') : t('modal.save')}
           </Button>
           <button type="button" className={styles.removeButton} onClick={() => confirmRemoveModal.open()} disabled={isBusy}>
-            {isRemoving ? 'Removendo...' : 'Remover da Biblioteca'}
+            {isRemoving ? t('modal.removing') : t('modal.remove')}
           </button>
         </div>
       </div>

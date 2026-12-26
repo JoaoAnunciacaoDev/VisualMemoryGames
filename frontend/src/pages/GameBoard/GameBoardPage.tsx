@@ -37,6 +37,7 @@ import {
   type ExcalidrawBinaryFile,
 } from '@/features/boards/queries';
 import { useToast } from '@/hooks/useToast';
+import { useI18n } from '@/i18n/useI18n';
 import { getApiErrorMessage } from '@/utils/apiError';
 import styles from './GameBoardPage.module.css';
 
@@ -53,6 +54,7 @@ const AUTO_SAVE_DEBOUNCE_MS = 2000;
 
 export default function GameBoardPage({ userGameId }: { userGameId: string }) {
   const { showToast } = useToast();
+  const { t } = useI18n();
   const queryClient = useQueryClient();
   const boardQuery = useQuery(userGameBoardQuery(userGameId));
 
@@ -335,7 +337,7 @@ export default function GameBoardPage({ userGameId }: { userGameId: string }) {
   };
 
   if (boardQuery.isPending || (boardQuery.data && initialFiles === null)) {
-    return <Loader message="Carregando lousa digital..." minHeight="100dvh" />;
+    return <Loader message={t('board.loading')} minHeight="100dvh" />;
   }
 
   if (boardQuery.isError || !board) {
@@ -363,9 +365,9 @@ export default function GameBoardPage({ userGameId }: { userGameId: string }) {
     <div className={styles.page}>
       <header className={styles.toolbar}>
         <div className={styles.leftGroup}>
-          <a href="/library" className={styles.backLink} title="Voltar para Biblioteca">
+          <a href="/library" className={styles.backLink} title={t('board.backLibrary')}>
             <ArrowLeft aria-hidden="true" size={16} />
-            <span className={styles.hideOnMobile}>Biblioteca</span>
+            <span className={styles.hideOnMobile}>{t('board.backLibrary')}</span>
           </a>
           <h1 className={styles.gameTitle} title={board.game_title}>
             {board.game_title}
@@ -375,7 +377,7 @@ export default function GameBoardPage({ userGameId }: { userGameId: string }) {
         <div className={styles.rightGroup}>
           {isReadOnly ? (
             <span className={`${styles.quotaBadge} ${styles.quotaWarning}`}>
-              Modo leitura (Admin)
+              {t('board.readOnlyAdmin')}
             </span>
           ) : (
             <>
@@ -393,21 +395,21 @@ export default function GameBoardPage({ userGameId }: { userGameId: string }) {
                 {saveStatus === 'saving' && (
                   <>
                     <Loader2 aria-hidden="true" size={14} className={styles.spinner} />
-                    <span>Salvando...</span>
+                    <span>{t('board.saving')}</span>
                   </>
                 )}
                 {saveStatus === 'saved' && (
                   <>
                     <Check aria-hidden="true" size={14} />
-                    <span>Salvo</span>
+                    <span>{t('board.saved')}</span>
                   </>
                 )}
-                {saveStatus === 'unsaved' && <span>Alterações pendentes</span>}
+                {saveStatus === 'unsaved' && <span>{t('board.unsaved')}</span>}
                 {saveStatus === 'quota_exceeded' && (
-                  <span className={styles.statusError}>Nuvem pausada</span>
+                  <span className={styles.statusError}>{t('board.cloudPaused')}</span>
                 )}
                 {saveStatus === 'error' && (
-                  <span className={styles.statusError}>Erro ao salvar</span>
+                  <span className={styles.statusError}>{t('board.saveError')}</span>
                 )}
               </span>
 
@@ -419,7 +421,7 @@ export default function GameBoardPage({ userGameId }: { userGameId: string }) {
                 title="Salvar na nuvem (Ctrl+S)"
               >
                 <Save aria-hidden="true" size={15} />
-                <span className={styles.hideOnMobile}>Salvar</span>
+                <span className={styles.hideOnMobile}>{t('board.save')}</span>
               </button>
             </>
           )}
@@ -431,7 +433,7 @@ export default function GameBoardPage({ userGameId }: { userGameId: string }) {
             title="Exportar arquivo .excalidraw (backup local)"
           >
             <Download aria-hidden="true" size={15} />
-            <span className={styles.hideOnMobile}>Exportar</span>
+            <span className={styles.hideOnMobile}>{t('board.export')}</span>
           </button>
 
           {!isReadOnly && (
@@ -442,7 +444,7 @@ export default function GameBoardPage({ userGameId }: { userGameId: string }) {
               title="Importar arquivo .excalidraw"
             >
               <Upload aria-hidden="true" size={15} />
-              <span className={styles.hideOnMobile}>Importar</span>
+              <span className={styles.hideOnMobile}>{t('board.import')}</span>
             </button>
           )}
 

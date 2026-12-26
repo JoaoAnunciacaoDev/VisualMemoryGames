@@ -84,7 +84,6 @@ export default function GameSessionsSection({ controller, disabled }: Props) {
             <input
               type="number"
               min={0}
-              max={24}
               inputMode="numeric"
               className={styles.dateInputField}
               value={controller.hoursInput}

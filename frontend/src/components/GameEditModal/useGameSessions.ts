@@ -91,8 +91,13 @@ export function useGameSessions({
       showToast('Informe a data da sessão.', 'error');
       return;
     }
-    if (parsedDurationMinutes < 1 || parsedDurationMinutes > 1440) {
-      showToast('Informe uma duração entre 1 minuto e 24 horas.', 'error');
+    const rawMinutes = Number.parseInt(minutesInput || '0', 10);
+    if (Number.isNaN(rawMinutes) || rawMinutes < 0 || rawMinutes > 59) {
+      showToast('Os minutos devem estar entre 0 e 59.', 'error');
+      return;
+    }
+    if (parsedDurationMinutes < 1) {
+      showToast('Informe uma duração de pelo menos 1 minuto.', 'error');
       return;
     }
 

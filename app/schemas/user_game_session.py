@@ -15,7 +15,7 @@ def _clean_notes(value: Optional[str]) -> Optional[str]:
 
 class UserGameSessionCreate(BaseModel):
     played_on: date
-    duration_minutes: int = Field(..., ge=1, le=1440)
+    duration_minutes: int = Field(..., ge=1)
     notes: Optional[str] = None
 
     @field_validator("notes")
@@ -26,7 +26,7 @@ class UserGameSessionCreate(BaseModel):
 
 class UserGameSessionUpdate(BaseModel):
     played_on: Optional[date] = None
-    duration_minutes: Optional[int] = Field(default=None, ge=1, le=1440)
+    duration_minutes: Optional[int] = Field(default=None, ge=1)
     notes: Optional[str] = None
 
     @field_validator("notes")

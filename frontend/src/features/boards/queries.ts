@@ -105,14 +105,20 @@ export function sanitizeSceneForCloud(
   appState?: Record<string, unknown>,
 ): BoardSceneJson {
   const activeElements = elements.filter((el) => !el.isDeleted);
+  const rawBg = appState?.viewBackgroundColor;
+  const viewBackgroundColor =
+    typeof rawBg === 'string' && rawBg.toLowerCase() !== '#161822' ? rawBg : '#ffffff';
   return {
     elements: activeElements,
     appState: {
-      viewBackgroundColor:
-        typeof appState?.viewBackgroundColor === 'string'
-          ? appState.viewBackgroundColor
-          : '#161822',
-      gridSize: appState?.gridSize ?? null,
+      viewBackgroundColor,
+      gridModeEnabled:
+        typeof appState?.gridModeEnabled === 'boolean' ? appState.gridModeEnabled : true,
+      gridSize: typeof appState?.gridSize === 'number' ? appState.gridSize : 20,
+      objectsSnapModeEnabled:
+        typeof appState?.objectsSnapModeEnabled === 'boolean'
+          ? appState.objectsSnapModeEnabled
+          : true,
     },
   };
 }
@@ -172,10 +178,16 @@ export function exportExcalidrawFile(
     elements: elements.filter((el) => !el.isDeleted),
     appState: {
       viewBackgroundColor:
-        typeof appState?.viewBackgroundColor === 'string'
+        typeof appState?.viewBackgroundColor === 'string' && appState.viewBackgroundColor.toLowerCase() !== '#161822'
           ? appState.viewBackgroundColor
-          : '#161822',
-      gridSize: appState?.gridSize ?? null,
+          : '#ffffff',
+      gridModeEnabled:
+        typeof appState?.gridModeEnabled === 'boolean' ? appState.gridModeEnabled : true,
+      gridSize: typeof appState?.gridSize === 'number' ? appState.gridSize : 20,
+      objectsSnapModeEnabled:
+        typeof appState?.objectsSnapModeEnabled === 'boolean'
+          ? appState.objectsSnapModeEnabled
+          : true,
     },
     files,
   };

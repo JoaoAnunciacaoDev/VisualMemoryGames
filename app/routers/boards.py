@@ -42,7 +42,15 @@ def _max_images_total_bytes() -> int:
 
 
 def _default_scene() -> dict[str, Any]:
-    return {"elements": [], "appState": {"viewBackgroundColor": "#161822"}}
+    return {
+        "elements": [],
+        "appState": {
+            "viewBackgroundColor": "#ffffff",
+            "gridModeEnabled": True,
+            "gridSize": 20,
+            "objectsSnapModeEnabled": True,
+        },
+    }
 
 
 def _contains_inline_data_url(scene_json: dict[str, Any]) -> bool:

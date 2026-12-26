@@ -88,7 +88,12 @@ describe('GameBoardPage', () => {
         expect.objectContaining({
           scene_json: {
             elements: [{ id: 'el-1', type: 'rectangle' }],
-            appState: { viewBackgroundColor: '#161822', gridSize: null },
+            appState: {
+              viewBackgroundColor: '#ffffff',
+              gridModeEnabled: true,
+              gridSize: 20,
+              objectsSnapModeEnabled: true,
+            },
           },
         }),
       );

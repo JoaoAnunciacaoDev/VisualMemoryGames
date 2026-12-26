@@ -24,15 +24,36 @@ export default function ExcalidrawCanvas({
   onChange,
   onApiReady,
 }: ExcalidrawCanvasProps) {
+  // No tema escuro do Excalidraw, o canvas aplica filtro de inversão:
+  // '#ffffff' vira fundo escuro (#121212), enquanto cores escuras como '#161822' ficariam claras.
+  const rawBg = initialAppState?.viewBackgroundColor;
+  const normalizedBg =
+    typeof rawBg === 'string' && rawBg.toLowerCase() !== '#161822'
+      ? rawBg
+      : '#ffffff';
+
   return (
     <Excalidraw
       theme="dark"
       langCode="pt-BR"
+      gridModeEnabled={
+        typeof initialAppState?.gridModeEnabled === 'boolean'
+          ? initialAppState.gridModeEnabled
+          : true
+      }
+      objectsSnapModeEnabled={
+        typeof initialAppState?.objectsSnapModeEnabled === 'boolean'
+          ? initialAppState.objectsSnapModeEnabled
+          : true
+      }
       initialData={{
         elements: initialElements as never,
         appState: {
-          viewBackgroundColor: '#161822',
+          gridSize: 20,
+          gridModeEnabled: true,
+          objectsSnapModeEnabled: true,
           ...(initialAppState ?? {}),
+          viewBackgroundColor: normalizedBg,
         } as never,
         files: initialFiles as never,
       }}

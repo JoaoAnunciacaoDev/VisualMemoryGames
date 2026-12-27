@@ -22,16 +22,25 @@
   margin-bottom: var(--gap-md);
   border-bottom: 1px solid var(--border-color);
   padding-bottom: var(--gap-xs);
+  overflow-x: auto;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.tabs::-webkit-scrollbar {
+  display: none;
 }
 
 .tabButton {
   background: none;
   border: none;
   color: var(--text-secondary);
-  padding: 8px 16px;
+  padding: 8px 14px;
   font-size: var(--font-size-sm);
   cursor: pointer;
   border-radius: var(--border-radius-sm);
+  white-space: nowrap;
+  flex-shrink: 0;
   transition: all var(--transition-fast);
 }
 
@@ -263,32 +272,39 @@
   border-radius: var(--border-radius-sm);
 }
 .visibilityToggle {
-  margin-top: 15px;
+  margin-top: 8px;
   background: rgba(255, 255, 255, 0.03);
-  padding: 15px;
+  padding: 14px;
   border-radius: 8px;
   border: 1px solid rgba(255, 255, 255, 0.05);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
 }
 
 .checkboxLabel {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 10px;
   cursor: pointer;
   font-weight: 500;
   color: #fff;
+  line-height: 1.35;
 }
 
 .checkboxLabel input[type="checkbox"] {
   width: 18px;
   height: 18px;
+  margin-top: 2px;
+  flex-shrink: 0;
   cursor: pointer;
 }
 
 .helpTextSmall {
-  font-size: 0.85rem;
-  color: rgba(255, 255, 255, 0.5);
-  margin: 5px 0 0 28px;
+  font-size: 0.82rem;
+  color: rgba(255, 255, 255, 0.55);
+  margin: -4px 0 2px 28px;
+  line-height: 1.4;
 }
 
 /* Epic Games Store Styles */
@@ -497,5 +513,43 @@
   margin-top: var(--gap-sm);
   margin-bottom: var(--gap-sm);
   flex-wrap: wrap;
+}
+
+@media (max-width: 600px) {
+  .settingsContainer {
+    padding: var(--gap-md);
+  }
+
+  .tabButton {
+    padding: 7px 10px;
+    font-size: 0.8rem;
+  }
+
+  .inputRow {
+    flex-direction: column;
+  }
+
+  .accountCard {
+    flex-wrap: wrap;
+    padding: var(--gap-sm);
+  }
+
+  .accountActions {
+    width: 100%;
+    justify-content: flex-end;
+  }
+
+  .epicPreviewContainer {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .epicPreviewActions {
+    justify-content: flex-end;
+  }
+
+  .helpTextSmall {
+    margin-left: 0;
+  }
 }
 

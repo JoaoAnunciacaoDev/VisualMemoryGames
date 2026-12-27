@@ -29,6 +29,8 @@
   display: flex;
   align-items: center;
   gap: var(--gap-md);
+  min-width: 0;
+  flex: 1;
 }
 
 .coverWrapper {
@@ -107,6 +109,7 @@
   display: flex;
   flex-direction: column;
   gap: 4px;
+  min-width: 0;
 }
 
 .title {
@@ -115,6 +118,7 @@
   font-weight: 700;
   color: var(--text);
   line-height: 1.2;
+  word-break: break-word;
 }
 
 .statusTag {
@@ -140,6 +144,7 @@
   display: flex;
   align-items: center;
   gap: var(--gap-sm);
+  flex-shrink: 0;
 }
 
 .boardHeaderLink {
@@ -1425,6 +1430,36 @@
 @media (max-width: 600px) {
   .customHeader {
     padding: var(--gap-sm) var(--gap-md);
+    gap: 8px;
+    align-items: flex-start;
+  }
+
+  .gameInfo {
+    gap: 10px;
+  }
+
+  .coverWrapper {
+    width: 52px;
+    height: 70px;
+  }
+
+  .title {
+    font-size: 0.98rem;
+  }
+
+  .headerActions {
+    gap: 4px;
+  }
+
+  .boardHeaderLink {
+    padding: 5px 8px;
+    font-size: 0.72rem;
+    gap: 4px;
+  }
+
+  .favoriteHeaderBtn {
+    font-size: 1.35rem;
+    padding: 2px;
   }
 
   .fields {
@@ -1434,12 +1469,15 @@
 
   .modalTabsBar {
     padding: var(--gap-xs) var(--gap-sm) 0;
+    justify-content: flex-start;
+    -webkit-overflow-scrolling: touch;
   }
 
   .modalTabBtn {
-    padding: 9px 8px;
+    flex: 0 0 auto;
+    padding: 9px 12px;
     font-size: 0.8rem;
-    gap: 4px;
+    gap: 5px;
   }
 
   .sessionInputsGrid {
@@ -1783,6 +1821,24 @@
 }
 
 @media (max-width: 600px) {
+  .achievementActionsBar > button {
+    flex: 1 1 100%;
+    justify-content: center;
+  }
+
+  .steamAppIdRow {
+    flex-direction: column;
+  }
+
+  .achievementFormSelects {
+    grid-template-columns: 1fr;
+  }
+
+  .platinumSuggestionBanner {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
   .achievementItem {
     flex-wrap: wrap;
   }

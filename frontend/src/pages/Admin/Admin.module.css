@@ -399,3 +399,25 @@
   color: var(--muted);
   font-style: italic;
 }
+
+@media (max-width: 600px) {
+  .inspectorContainer {
+    padding: 14px;
+    gap: 12px;
+    max-height: 86vh;
+  }
+
+  .inspectorHeader {
+    padding-right: 24px;
+  }
+
+  .inspectorListItem {
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 8px 10px;
+  }
+
+  .inspectorSmallLink {
+    margin-left: auto;
+  }
+}

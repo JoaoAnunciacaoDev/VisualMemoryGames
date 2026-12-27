@@ -46,13 +46,12 @@ export default function HeaderUserMenu({
     <div className={styles.navActions}>
       <button
         type="button"
-        className={styles.megaphoneBtn}
+        className={styles.langBtn}
         onClick={toggleLocale}
         aria-label={t('nav.switchLanguage')}
         title={t('nav.switchLanguage')}
-        style={{ gap: '4px', width: 'auto', padding: '0 8px', fontSize: '0.75rem', fontWeight: 700 }}
       >
-        <Globe aria-hidden="true" size={15} />
+        <Globe aria-hidden="true" size={14} />
         <span>{locale === 'en' ? 'EN' : 'PT'}</span>
       </button>
 

@@ -181,13 +181,35 @@
 
 @media (max-width: 720px) {
   .toolbar {
-    padding: 8px 10px;
-    gap: 8px;
+    padding: 6px 10px;
+    gap: 6px;
+    min-height: 48px;
+  }
+
+  .leftGroup {
+    gap: 6px;
+  }
+
+  .rightGroup {
+    gap: 4px;
+  }
+
+  .backLink {
+    padding: 6px 8px;
+  }
+
+  .actionBtn {
+    padding: 6px 8px;
+  }
+
+  .quotaBadge {
+    font-size: 0.7rem;
+    padding: 3px 7px;
   }
 
   .gameTitle {
-    max-width: 120px;
-    font-size: 0.85rem;
+    max-width: 110px;
+    font-size: 0.82rem;
   }
 
   .hideOnMobile {

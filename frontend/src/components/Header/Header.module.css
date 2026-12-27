@@ -181,6 +181,32 @@
   background-color: rgba(255, 255, 255, 0.08);
 }
 
+.langBtn {
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--border);
+  color: var(--muted);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  height: 32px;
+  padding: 0 9px;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1;
+  flex-shrink: 0;
+  transition: all var(--transition-fast);
+  outline: none;
+}
+
+.langBtn:hover {
+  color: var(--text);
+  background-color: rgba(255, 255, 255, 0.1);
+  border-color: var(--primary);
+}
+
 .megaphoneBtn.hasUnread {
   color: #fbbf24;
   animation: pulseColor 2.5s infinite alternate;
@@ -224,6 +250,10 @@
     gap: var(--gap-sm);
   }
 
+  .navigationContainer {
+    position: static;
+  }
+
   .mobileMenuButton {
     display: inline-flex;
   }
@@ -231,8 +261,8 @@
   .navLinks {
     display: none;
     position: absolute;
-    top: calc(100% + var(--gap-sm));
-    right: 0;
+    top: calc(100% + 6px);
+    right: var(--gap-md);
     z-index: 1000;
     width: min(260px, calc(100vw - (2 * var(--gap-md))));
     margin: 0;
@@ -258,5 +288,55 @@
 
   .navActions {
     gap: var(--gap-xs);
+  }
+
+  .dropdown {
+    max-width: calc(100vw - 24px);
+  }
+}
+
+@media (max-width: 480px) {
+  .header {
+    padding: var(--gap-xs) var(--gap-sm);
+    gap: 6px;
+  }
+
+  .logo {
+    font-size: 0.95rem;
+    gap: 6px;
+  }
+
+  .logoIcon {
+    width: 20px;
+    height: 20px;
+  }
+
+  .nav {
+    gap: 6px;
+  }
+
+  .navActions {
+    gap: 4px;
+  }
+
+  .langBtn {
+    height: 30px;
+    padding: 0 7px;
+    font-size: 0.7rem;
+  }
+
+  .megaphoneBtn {
+    padding: 6px;
+  }
+
+  .mobileMenuButton,
+  .avatar {
+    width: 32px;
+    height: 32px;
+  }
+
+  .navLinks {
+    right: var(--gap-sm);
+    width: min(240px, calc(100vw - (2 * var(--gap-sm))));
   }
 }

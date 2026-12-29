@@ -70,3 +70,55 @@ export function appendGameToLibraryCache(queryClient: QueryClient, newGame: Libr
     }
   }
 }
+
+export function patchGameInLibraryCache(
+  queryClient: QueryClient,
+  userGameId: string,
+  patch: Partial<LibraryGame>,
+) {
+  const matched = queryClient.getQueriesData<InfiniteData<LibraryGame[]> | LibraryGame[]>({
+    queryKey: libraryKeys.mine(),
+  });
+
+  for (const [queryKey, data] of matched) {
+    if (!data) continue;
+    if (Array.isArray(data)) {
+      queryClient.setQueryData<LibraryGame[]>(
+        queryKey,
+        data.map((item) => (item.id === userGameId ? { ...item, ...patch } : item)),
+      );
+      continue;
+    }
+    if ('pages' in data && Array.isArray(data.pages)) {
+      queryClient.setQueryData<InfiniteData<LibraryGame[]>>(queryKey, {
+        ...data,
+        pages: data.pages.map((page) =>
+          page.map((item) => (item.id === userGameId ? { ...item, ...patch } : item)),
+        ),
+      });
+    }
+  }
+}
+
+export function removeGameFromLibraryCache(queryClient: QueryClient, userGameId: string) {
+  const matched = queryClient.getQueriesData<InfiniteData<LibraryGame[]> | LibraryGame[]>({
+    queryKey: libraryKeys.mine(),
+  });
+
+  for (const [queryKey, data] of matched) {
+    if (!data) continue;
+    if (Array.isArray(data)) {
+      queryClient.setQueryData<LibraryGame[]>(
+        queryKey,
+        data.filter((item) => item.id !== userGameId),
+      );
+      continue;
+    }
+    if ('pages' in data && Array.isArray(data.pages)) {
+      queryClient.setQueryData<InfiniteData<LibraryGame[]>>(queryKey, {
+        ...data,
+        pages: data.pages.map((page) => page.filter((item) => item.id !== userGameId)),
+      });
+    }
+  }
+}

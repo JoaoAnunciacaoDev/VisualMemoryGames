@@ -7,7 +7,9 @@ from app.models.custom_lists import CustomList
 from app.models.user_game import UserGame
 
 
-def get_or_create_favorites_list(user_id: str, db: Session) -> CustomList:
+def get_or_create_favorites_list(
+    user_id: str, db: Session, *, commit: bool = True
+) -> CustomList:
     """Retorna (ou cria) a lista de Favoritos do sistema para um utilizador."""
     fav_list = (
         db.query(CustomList)
@@ -23,8 +25,11 @@ def get_or_create_favorites_list(user_id: str, db: Session) -> CustomList:
             user_id=user_id, name="Favoritos", is_system=True, list_type="favorites"
         )
         db.add(fav_list)
-        db.commit()
-        db.refresh(fav_list)
+        if commit:
+            db.commit()
+            db.refresh(fav_list)
+        else:
+            db.flush()
     return fav_list
 
 

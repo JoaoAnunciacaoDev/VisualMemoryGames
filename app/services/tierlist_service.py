@@ -31,21 +31,39 @@ def create_default_categories(tierlist_id: str, db: Session) -> None:
     db.commit()
 
 
-def enrich_tierlist_with_custom_covers(tierlist: TierList, db: Session) -> None:
-    """Injeta custom_cover_url nos itens da tier list a partir dos dados de UserGame."""
+def enrich_tierlists_with_custom_covers(tierlists: list[TierList], db: Session) -> None:
+    """Injeta custom_cover_url em lote para várias tier lists com 1 única query."""
+    if not tierlists:
+        return
+
+    user_ids = list({str(tl.user_id) for tl in tierlists if tl.user_id})
+    if not user_ids:
+        return
+
     user_games_data = (
-        db.query(UserGame.game_id, UserGame.custom_cover_url)
-        .filter(UserGame.user_id == tierlist.user_id)
+        db.query(UserGame.user_id, UserGame.game_id, UserGame.custom_cover_url)
+        .filter(
+            UserGame.user_id.in_(user_ids),
+            UserGame.custom_cover_url.isnot(None),
+        )
         .all()
     )
 
-    custom_covers = {
-        game_id: custom_cover_url
-        for game_id, custom_cover_url in user_games_data
-        if custom_cover_url is not None and str(custom_cover_url).strip() != ""
-    }
+    custom_covers_by_user: dict[str, dict[str, str]] = {}
+    for uid, game_id, custom_cover_url in user_games_data:
+        if custom_cover_url and str(custom_cover_url).strip():
+            custom_covers_by_user.setdefault(str(uid), {})[str(game_id)] = str(custom_cover_url)
 
-    for category in tierlist.categories:
-        for item in category.items:
-            if item.game and item.game.id in custom_covers:
-                setattr(item.game, "custom_cover_url", custom_covers[item.game.id])
+    for tierlist in tierlists:
+        covers = custom_covers_by_user.get(str(tierlist.user_id))
+        if not covers:
+            continue
+        for category in tierlist.categories:
+            for item in category.items:
+                if item.game and str(item.game.id) in covers:
+                    setattr(item.game, "custom_cover_url", covers[str(item.game.id)])
+
+
+def enrich_tierlist_with_custom_covers(tierlist: TierList, db: Session) -> None:
+    """Injeta custom_cover_url nos itens da tier list a partir dos dados de UserGame."""
+    enrich_tierlists_with_custom_covers([tierlist], db)

@@ -1,13 +1,8 @@
 import { createFileRoute } from '@tanstack/react-router';
 import { requireAuth } from '@/app/routeGuards';
-import GameBoardPage from '@/pages/GameBoard/GameBoardPage';
+import GameBoardRoutePage from '@/pages/GameBoard/GameBoardRoutePage';
 
 export const Route = createFileRoute('/board/$userGameId')({
   beforeLoad: requireAuth,
-  component: GameBoardRoute,
+  component: GameBoardRoutePage,
 });
-
-function GameBoardRoute() {
-  const { userGameId } = Route.useParams();
-  return <GameBoardPage userGameId={userGameId} />;
-}

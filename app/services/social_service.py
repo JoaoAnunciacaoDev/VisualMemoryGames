@@ -15,6 +15,7 @@ from app.schemas.social import (
     UserPublicProfile,
 )
 from app.services.game_provider import get_weekly_releases_rawg
+from app.services.igdb_service import get_weekly_releases_igdb
 from app.utils import safe_load_json_list
 
 
@@ -405,5 +406,6 @@ def get_feed(
 
 
 def get_weekly_releases(db: Session) -> list[RawgRelease]:
-    """Retorna os lançamentos semanais compartilhados, já protegidos pelo cache externo."""
-    return [RawgRelease(**game) for game in get_weekly_releases_rawg(db=db)]
+    """Retorna os lançamentos semanais via IGDB (com fallback para RAWG)."""
+    games = get_weekly_releases_igdb(db=db) or get_weekly_releases_rawg(db=db)
+    return [RawgRelease(**game) for game in games]

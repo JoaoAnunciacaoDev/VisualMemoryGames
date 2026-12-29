@@ -1,6 +1,7 @@
 from typing import List
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
+from sqlalchemy import func
 from sqlalchemy.orm import Session, selectinload
 
 from app.database import get_db
@@ -76,7 +77,10 @@ def get_my_lists(
 def inject_custom_covers_to_lists(lists: List[CustomList], db: Session, user_id: str) -> None:
     user_games_data = (
         db.query(UserGame.game_id, UserGame.custom_cover_url)
-        .filter(UserGame.user_id == user_id)
+        .filter(
+            UserGame.user_id == user_id,
+            UserGame.custom_cover_url.isnot(None),
+        )
         .all()
     )
     custom_covers = {
@@ -156,11 +160,13 @@ def add_game_to_list(
     if exists:
         raise HTTPException(status_code=400, detail="Jogo já está na lista.")
 
-    # Calculate next order_index
-    max_order = -1
-    if lst.list_games:
-        max_order = max(lg.order_index for lg in lst.list_games)
-    next_order = max_order + 1
+    # Calculate next order_index without loading all list games into memory
+    max_order = (
+        db.query(func.max(CustomListGame.order_index))
+        .filter(CustomListGame.custom_list_id == lst.id)
+        .scalar()
+    )
+    next_order = (max_order if max_order is not None else -1) + 1
 
     new_list_game = CustomListGame(custom_list_id=lst.id, game_id=game.id, order_index=next_order)
     db.add(new_list_game)
@@ -202,7 +208,7 @@ def remove_game_from_list(
 
     lst.games.remove(game)
 
-    if len(lst.games) == 0 and lst.is_system is True:
+    if len(lst.games) == 0 and lst.is_system is True and lst.list_type != "favorites":
         db.delete(lst)
 
     db.commit()

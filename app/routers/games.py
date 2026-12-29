@@ -17,6 +17,22 @@ from app.services.storage import delete_stored_file, delete_stored_file_async, s
 router = APIRouter(prefix="/games", tags=["Games"])
 
 
+def _parse_json_str_list(raw: str, field_name: str) -> list:
+    try:
+        parsed = json.loads(raw)
+    except (json.JSONDecodeError, TypeError):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"Formato JSON inválido para o campo '{field_name}'.",
+        )
+    if not isinstance(parsed, list):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"O campo '{field_name}' deve ser uma lista JSON.",
+        )
+    return parsed
+
+
 def _game_response(
     game: Game, source: str | None = None, external_id: int | None = None
 ) -> GameResponse:
@@ -83,8 +99,8 @@ async def create_manual_game(
                 detail=f"Ano de lançamento não pode ser superior a {current_year + 2}",
             )
 
-    parsed_platforms = json.loads(platforms)
-    parsed_genres = json.loads(genres)
+    parsed_platforms = _parse_json_str_list(platforms, "platforms")
+    parsed_genres = _parse_json_str_list(genres, "genres")
     final_cover_url = cover_url
 
     uploaded_cover_url = None
@@ -169,8 +185,8 @@ async def update_manual_game(
             )
 
     previous_cover_url = game.cover_url
-    parsed_platforms = json.loads(platforms)
-    parsed_genres = json.loads(genres)
+    parsed_platforms = _parse_json_str_list(platforms, "platforms")
+    parsed_genres = _parse_json_str_list(genres, "genres")
     final_cover_url = cover_url
     uploaded_cover_url = None
     if cover_file and cover_file.filename:

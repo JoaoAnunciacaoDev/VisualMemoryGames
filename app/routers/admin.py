@@ -6,6 +6,7 @@ from sqlalchemy import case, func
 from sqlalchemy.orm import Session, joinedload
 
 from app.database import get_db
+from app.models.game import Game
 from app.models.tierlist import TierList
 from app.models.user import User
 from app.models.user_game import UserGame
@@ -14,6 +15,10 @@ from app.models.user_game_board import UserGameBoard
 from app.models.user_game_session import UserGameSession
 from app.schemas.user import UserResponse
 from app.security import get_current_admin
+from app.services.library_service import (
+    collect_stored_urls_for_user_games,
+    delete_stored_files_batch,
+)
 
 router = APIRouter(prefix="/admin", tags=["Administration"])
 
@@ -134,8 +139,27 @@ def hard_delete_user(
     if not user:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Usuário não encontrado.")
 
+    user_game_ids = [
+        str(ug_id)
+        for (ug_id,) in db.query(UserGame.id).filter(UserGame.user_id == user.id).all()
+    ]
+    files_to_delete = collect_stored_urls_for_user_games(db, user_game_ids)
+    manual_covers = (
+        db.query(Game.cover_url)
+        .filter(
+            Game.is_manual.is_(True),
+            Game.created_by == str(user.id),
+            Game.cover_url.isnot(None),
+        )
+        .all()
+    )
+    files_to_delete.extend(str(url) for (url,) in manual_covers if url)
+
     db.delete(user)
     db.commit()
+
+    if files_to_delete:
+        delete_stored_files_batch(list(dict.fromkeys(files_to_delete)))
     return None
 
 
@@ -163,6 +187,12 @@ def get_admin_user_overview(
         .filter(UserGame.user_id == user.id)
         .order_by(UserGameBoard.updated_at.desc())
         .all()
+    )
+    total_games_count = (
+        db.query(func.count(UserGame.id))
+        .filter(UserGame.user_id == user.id)
+        .scalar()
+        or 0
     )
     library_games = (
         db.query(UserGame)
@@ -199,7 +229,7 @@ def get_admin_user_overview(
             "is_deleted": user.is_deleted,
         },
         "counts": {
-            "games": len(library_games),
+            "games": int(total_games_count),
             "tierlists": len(tierlists),
             "boards": len(boards),
             "sessions": int(sessions_count),

@@ -26,6 +26,7 @@ from app.security import get_current_user
 from app.services.tierlist_service import (
     create_default_categories,
     enrich_tierlist_with_custom_covers,
+    enrich_tierlists_with_custom_covers,
 )
 
 router = APIRouter(prefix="/tierlists", tags=["Tier Lists"])
@@ -89,7 +90,8 @@ def get_user_tierlists(
     O próprio dono vê todas; outros usuários vêem apenas as públicas.
     """
     query = db.query(TierList).options(
-        joinedload(TierList.categories).joinedload(TierCategory.items).joinedload(TierItem.game)
+        joinedload(TierList.user),
+        joinedload(TierList.categories).joinedload(TierCategory.items).joinedload(TierItem.game),
     )
     if str(user_id) != str(current_user.id) and not current_user.is_admin:
         query = query.filter(TierList.user_id == user_id, TierList.is_public)
@@ -97,8 +99,8 @@ def get_user_tierlists(
         query = query.filter(TierList.user_id == user_id)
 
     tierlists = query.order_by(TierList.id).offset(offset).limit(limit).all()
+    enrich_tierlists_with_custom_covers(tierlists, db)
     for tl in tierlists:
-        enrich_tierlist_with_custom_covers(tl, db)
         tl.username = tl.user.username
     return tierlists
 
@@ -110,7 +112,10 @@ def get_tierlist(
     tierlist = (
         db.query(TierList)
         .options(
-            joinedload(TierList.categories).joinedload(TierCategory.items).joinedload(TierItem.game)
+            joinedload(TierList.user),
+            joinedload(TierList.categories)
+            .joinedload(TierCategory.items)
+            .joinedload(TierItem.game),
         )
         .filter(TierList.id == tierlist_id)
         .first()
@@ -316,9 +321,19 @@ def move_item(
     if not item:
         raise HTTPException(status_code=404, detail="Item não encontrado.")
 
-    get_category_and_tierlist_or_raise(str(item.category_id), str(current_user.id), db)
+    source_category, _ = get_category_and_tierlist_or_raise(
+        str(item.category_id), str(current_user.id), db
+    )
+    target_category, _ = get_category_and_tierlist_or_raise(
+        str(data.target_category_id), str(current_user.id), db
+    )
+    if str(target_category.tierlist_id) != str(source_category.tierlist_id):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="A categoria de destino deve pertencer à mesma Tier List.",
+        )
 
-    item.category_id = data.target_category_id
+    item.category_id = target_category.id
     db.commit()
     return {"ok": True}
 
@@ -354,7 +369,11 @@ def reorder_items(
 ):
     get_category_and_tierlist_or_raise(category_id, str(current_user.id), db)
 
-    items = db.query(TierItem).filter(TierItem.id.in_(data.item_ids)).all()
+    items = (
+        db.query(TierItem)
+        .filter(TierItem.category_id == category_id, TierItem.id.in_(data.item_ids))
+        .all()
+    )
     item_dict = {str(i.id): i for i in items}
 
     for index, item_id in enumerate(data.item_ids):

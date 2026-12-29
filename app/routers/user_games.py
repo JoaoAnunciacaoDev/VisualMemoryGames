@@ -289,6 +289,9 @@ def update_user_game(
     old_rating = db_user_game.rating
     old_notes = db_user_game.notes
     old_custom_cover_url = db_user_game.custom_cover_url
+    old_favorite = db_user_game.favorite
+    old_finished_at = db_user_game.finished_at
+    old_platinum_at = db_user_game.platinum_at
 
     for key, value in update_data.items():
         setattr(db_user_game, key, value)
@@ -338,15 +341,37 @@ def update_user_game(
             )
         )
 
-    if "favorite" in update_data:
-        fav_list = get_or_create_favorites_list(str(db_user_game.user_id), db)
+    if "favorite" in update_data and old_favorite != db_user_game.favorite:
+        fav_list = get_or_create_favorites_list(
+            str(db_user_game.user_id), db, commit=False
+        )
         game = db_user_game.game
-        if update_data["favorite"]:
+        if db_user_game.favorite:
             if game not in fav_list.games:
                 fav_list.games.append(game)
         else:
             if game in fav_list.games:
                 fav_list.games.remove(game)
+
+    if "finished_at" in update_data and old_finished_at != db_user_game.finished_at:
+        sync_auto_list(
+            user_id=str(db_user_game.user_id),
+            user_game=db_user_game,
+            field_name="finished_at",
+            list_type="completed_year",
+            db=db,
+            commit=False,
+        )
+
+    if "platinum_at" in update_data and old_platinum_at != db_user_game.platinum_at:
+        sync_auto_list(
+            user_id=str(db_user_game.user_id),
+            user_game=db_user_game,
+            field_name="platinum_at",
+            list_type="platinized_year",
+            db=db,
+            commit=False,
+        )
 
     db.commit()
     db.refresh(db_user_game)
@@ -356,24 +381,6 @@ def update_user_game(
         and update_data["custom_cover_url"] != old_custom_cover_url
     ):
         delete_stored_file(old_custom_cover_url)
-
-    if "finished_at" in update_data:
-        sync_auto_list(
-            user_id=str(db_user_game.user_id),
-            user_game=db_user_game,
-            field_name="finished_at",
-            list_type="completed_year",
-            db=db,
-        )
-
-    if "platinum_at" in update_data:
-        sync_auto_list(
-            user_id=str(db_user_game.user_id),
-            user_game=db_user_game,
-            field_name="platinum_at",
-            list_type="platinized_year",
-            db=db,
-        )
 
     return db_user_game
 

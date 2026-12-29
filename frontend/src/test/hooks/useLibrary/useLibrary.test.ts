@@ -61,7 +61,7 @@ describe('useLibrary', () => {
     });
   });
 
-  it('updateGame deve atualizar um jogo e recarregar a biblioteca', async () => {
+  it('updateGame deve atualizar um jogo diretamente no cache sem recarregar todas as páginas', async () => {
     vi.mocked(api.get).mockResolvedValue({ data: mockGames });
     vi.mocked(api.put).mockResolvedValue({ data: undefined });
 
@@ -76,10 +76,13 @@ describe('useLibrary', () => {
     });
 
     expect(api.put).toHaveBeenCalledWith(`/user-games/ug1`, { rating: 8 });
-    expect(api.get).toHaveBeenCalledTimes(2);
+    expect(api.get).toHaveBeenCalledTimes(1);
+    await waitFor(() => {
+      expect(result.current.games.find((g) => g.id === 'ug1')?.rating).toBe(8);
+    });
   });
 
-  it('removeGame deve remover um jogo e recarregar a biblioteca', async () => {
+  it('removeGame deve remover um jogo diretamente do cache sem recarregar todas as páginas', async () => {
     vi.mocked(api.get).mockResolvedValue({ data: mockGames });
     vi.mocked(api.delete).mockResolvedValue({ data: undefined });
 
@@ -94,7 +97,10 @@ describe('useLibrary', () => {
     });
 
     expect(api.delete).toHaveBeenCalledWith(`/user-games/ug1`);
-    expect(api.get).toHaveBeenCalledTimes(2);
+    expect(api.get).toHaveBeenCalledTimes(1);
+    await waitFor(() => {
+      expect(result.current.games.map((g) => g.id)).toEqual(['ug2']);
+    });
   });
 
   it('deve expor a função loadLibrary para recarga manual', async () => {

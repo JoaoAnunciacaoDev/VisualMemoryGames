@@ -1,7 +1,12 @@
 import { useCallback, useEffect, useMemo } from 'react';
 import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { UpdateLibraryGame } from '@/types/updateGame';
-import { libraryKeys, myLibraryPagesQuery } from '@/features/library/queries';
+import {
+  libraryKeys,
+  myLibraryPagesQuery,
+  patchGameInLibraryCache,
+  removeGameFromLibraryCache,
+} from '@/features/library/queries';
 import { removeLibraryGame, updateLibraryGame } from '@/features/library/mutations';
 
 
@@ -42,11 +47,11 @@ export function useLibrary(userId = 'current-user', enabled = true) {
 
   const updateMutation = useMutation({
     mutationFn: updateLibraryGame,
-    onSuccess: loadLibrary,
+    onSuccess: (_res, { id, data }) => patchGameInLibraryCache(queryClient, id, data),
   });
   const removeMutation = useMutation({
     mutationFn: removeLibraryGame,
-    onSuccess: loadLibrary,
+    onSuccess: (_res, id) => removeGameFromLibraryCache(queryClient, id),
   });
 
   const updateGame = (id: string, data: Partial<UpdateLibraryGame>) =>

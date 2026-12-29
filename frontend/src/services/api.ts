@@ -2,7 +2,10 @@ export interface ApiRequestConfig {
   params?: Record<string, string | number | boolean | null | undefined>;
   headers?: Record<string, string>;
   signal?: AbortSignal;
+  timeoutMs?: number;
 }
+
+const DEFAULT_TIMEOUT_MS = 60_000;
 
 export interface ApiResponse<T> {
   data: T;
@@ -66,13 +69,22 @@ async function request<T>(
     requestBody = JSON.stringify(body);
   }
 
-  const response = await fetch(buildUrl(path, config.params), {
-    method,
-    headers,
-    body: requestBody,
-    credentials: 'include',
-    signal: config.signal,
-  });
+  const timeoutMs = config.timeoutMs ?? DEFAULT_TIMEOUT_MS;
+  const controller = !config.signal && timeoutMs > 0 ? new AbortController() : null;
+  const timeoutId = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
+
+  let response: Response;
+  try {
+    response = await fetch(buildUrl(path, config.params), {
+      method,
+      headers,
+      body: requestBody,
+      credentials: 'include',
+      signal: config.signal ?? controller?.signal,
+    });
+  } finally {
+    if (timeoutId !== null) clearTimeout(timeoutId);
+  }
   const data = await parseBody(response);
 
   if (!response.ok) {

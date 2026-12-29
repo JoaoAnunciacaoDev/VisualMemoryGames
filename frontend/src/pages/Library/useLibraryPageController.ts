@@ -70,8 +70,8 @@ export function useLibraryPageController() {
   });
 
   const saveLibraryGame = async () => {
-    try { await loadLibrary(); setSelectedLibraryGame(null); showToast('Jogo atualizado com sucesso!', 'success'); }
-    catch { showToast('Erro ao salvar alterações.', 'error'); }
+    setSelectedLibraryGame(null);
+    showToast('Jogo atualizado com sucesso!', 'success');
   };
   const addGame = async (game: GameResult) => {
     try {

@@ -222,7 +222,7 @@ export default function GameBoardPage({ userGameId }: { userGameId: string }) {
     } finally {
       isSavingRef.current = false;
     }
-  }, [board, computeLiveImagesBytes, queryClient, quotaBytes, showToast, userGameId]);
+  }, [board, computeLiveImagesBytes, isReadOnly, queryClient, quotaBytes, showToast, userGameId]);
 
   const handleCanvasChange = useCallback(
     (
@@ -258,7 +258,7 @@ export default function GameBoardPage({ userGameId }: { userGameId: string }) {
         void saveToCloud();
       }, AUTO_SAVE_DEBOUNCE_MS);
     },
-    [computeLiveImagesBytes, quotaBytes, saveToCloud],
+    [computeLiveImagesBytes, isReadOnly, quotaBytes, saveToCloud],
   );
 
   // Atalho Ctrl+S / Cmd+S e limpeza de timer

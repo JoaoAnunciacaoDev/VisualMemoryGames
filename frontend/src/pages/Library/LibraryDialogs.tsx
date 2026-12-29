@@ -13,7 +13,7 @@ export default function LibraryDialogs({ controller }: { controller: Controller 
           game={controller.selectedLibraryGame}
           onSave={controller.saveLibraryGame}
           onRemove={controller.removeSelectedLibraryGame}
-          onClose={() => { controller.setSelectedLibraryGame(null); void controller.loadLibrary(); }}
+          onClose={() => controller.setSelectedLibraryGame(null)}
         />
       )}
       <GameModal

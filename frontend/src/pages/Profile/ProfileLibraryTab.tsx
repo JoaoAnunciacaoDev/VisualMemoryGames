@@ -76,45 +76,63 @@ export default function ProfileLibraryTab({
   return (
     <section className={styles.publicLibrarySection}>
       <div className={styles.publicLibraryFilters}>
-        <div className={styles.publicSearchBox}>
-          <Search aria-hidden="true" size={16} className={styles.publicSearchIcon} />
-          <Input
-            type="text"
-            placeholder={tr(
-              `Pesquisar na biblioteca de ${username}...`,
-              `Search ${username}'s library...`,
-            )}
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            className={styles.publicSearchInput}
-            aria-label={tr('Pesquisar jogos', 'Search games')}
-          />
+        <div className={styles.publicFilterFieldSearch}>
+          <label className={styles.publicFilterLabel} htmlFor="public-lib-search">
+            {tr('PESQUISAR', 'SEARCH')}
+          </label>
+          <div className={styles.publicSearchBox}>
+            <Search aria-hidden="true" size={16} className={styles.publicSearchIcon} />
+            <Input
+              id="public-lib-search"
+              type="text"
+              placeholder={tr(
+                `Pesquisar na biblioteca de ${username}...`,
+                `Search ${username}'s library...`,
+              )}
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              className={styles.publicSearchInput}
+              aria-label={tr('Pesquisar jogos', 'Search games')}
+            />
+          </div>
         </div>
-        <select
-          className={styles.boardSelect}
-          value={statusFilter}
-          onChange={(e) => setStatusFilter(e.target.value)}
-          aria-label={tr('Filtrar por status', 'Filter by status')}
-        >
-          {STATUS_OPTIONS.map((status) => (
-            <option key={status} value={status}>
-              {translateStatus(status)}
-            </option>
-          ))}
-        </select>
-        {storeOptions.length > 1 && (
+        <div className={styles.publicFilterField}>
+          <label className={styles.publicFilterLabel} htmlFor="public-lib-status">
+            {tr('STATUS', 'STATUS')}
+          </label>
           <select
+            id="public-lib-status"
             className={styles.boardSelect}
-            value={storeFilter}
-            onChange={(e) => setStoreFilter(e.target.value)}
-            aria-label={tr('Filtrar por loja', 'Filter by store')}
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value)}
+            aria-label={tr('Filtrar por status', 'Filter by status')}
           >
-            {storeOptions.map((store) => (
-              <option key={store} value={store}>
-                {translateStatus(store)}
+            {STATUS_OPTIONS.map((status) => (
+              <option key={status} value={status}>
+                {translateStatus(status)}
               </option>
             ))}
           </select>
+        </div>
+        {storeOptions.length > 1 && (
+          <div className={styles.publicFilterField}>
+            <label className={styles.publicFilterLabel} htmlFor="public-lib-store">
+              {tr('LOJA', 'STORE')}
+            </label>
+            <select
+              id="public-lib-store"
+              className={styles.boardSelect}
+              value={storeFilter}
+              onChange={(e) => setStoreFilter(e.target.value)}
+              aria-label={tr('Filtrar por loja', 'Filter by store')}
+            >
+              {storeOptions.map((store) => (
+                <option key={store} value={store}>
+                  {translateStatus(store)}
+                </option>
+              ))}
+            </select>
+          </div>
         )}
       </div>
 

@@ -32,9 +32,9 @@ export default function CommonGamesBoard({ targetUsername, games, collapsed, onT
                 <ChevronDown aria-hidden="true" size={16} />
               )}
             </span>
-            <h3 className={styles.boardTitle}>
-              <Users aria-hidden="true" size={17} style={{ verticalAlign: 'middle', marginRight: 6 }} />
-              {tr('Jogos em Comum', 'Games in Common')}
+            <h3 className={`${styles.boardTitle} ${styles.commonBoardTitle}`}>
+              <Users aria-hidden="true" size={17} />
+              <span>{tr('Jogos em Comum', 'Games in Common')}</span>
             </h3>
           </button>
           <span className={styles.boardCountLabel}>
@@ -68,26 +68,28 @@ export default function CommonGamesBoard({ targetUsername, games, collapsed, onT
                         <span className={styles.boardGameTitle} title={game.title}>
                           {game.title}
                         </span>
-                        <span className={styles.commonGameRow}>
-                          <strong>{targetUsername}:</strong> {translateStatus(game.target_status)}
+                        <div className={styles.commonGameRow}>
+                          <strong className={styles.commonGameUser}>{targetUsername}:</strong>
+                          <span>{translateStatus(game.target_status)}</span>
                           {game.target_rating !== null && (
-                            <>
-                              {' • '}
-                              <Star aria-hidden="true" size={11} style={{ verticalAlign: 'middle' }} />{' '}
-                              {game.target_rating}/10
-                            </>
+                            <span className={styles.commonGameRating}>
+                              <span aria-hidden="true">•</span>
+                              <Star aria-hidden="true" size={11} />
+                              <span>{game.target_rating}/10</span>
+                            </span>
                           )}
-                        </span>
-                        <span className={styles.commonGameRow}>
-                          <strong>{tr('Você', 'You')}:</strong> {translateStatus(game.my_status)}
+                        </div>
+                        <div className={styles.commonGameRow}>
+                          <strong className={styles.commonGameUser}>{tr('Você', 'You')}:</strong>
+                          <span>{translateStatus(game.my_status)}</span>
                           {game.my_rating !== null && (
-                            <>
-                              {' • '}
-                              <Star aria-hidden="true" size={11} style={{ verticalAlign: 'middle' }} />{' '}
-                              {game.my_rating}/10
-                            </>
+                            <span className={styles.commonGameRating}>
+                              <span aria-hidden="true">•</span>
+                              <Star aria-hidden="true" size={11} />
+                              <span>{game.my_rating}/10</span>
+                            </span>
                           )}
-                        </span>
+                        </div>
                       </div>
                     </div>
                   );

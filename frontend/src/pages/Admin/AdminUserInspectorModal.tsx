@@ -32,7 +32,7 @@ export default function AdminUserInspectorModal({ user, onClose }: Props) {
           </div>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
             <a
-              href={`/profile/${user.id}`}
+              href={`/profile/${encodeURIComponent(user.username)}`}
               target="_blank"
               rel="noopener noreferrer"
               className={styles.inspectorLinkBtn}
@@ -41,7 +41,7 @@ export default function AdminUserInspectorModal({ user, onClose }: Props) {
               {tr('Abrir Perfil', 'Open Profile')}
             </a>
             <a
-              href={`/profile/${user.id}?tab=library`}
+              href={`/profile/${encodeURIComponent(user.username)}?tab=library`}
               target="_blank"
               rel="noopener noreferrer"
               className={styles.inspectorLinkBtn}

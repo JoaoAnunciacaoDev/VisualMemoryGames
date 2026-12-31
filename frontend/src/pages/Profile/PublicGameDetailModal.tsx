@@ -50,6 +50,15 @@ const formatMinutes = (minutes: number) => {
   return `${m}min`;
 };
 
+interface AchievementsApiResponse {
+  items: UserGameAchievement[];
+  summary?: {
+    total: number;
+    unlocked: number;
+    percent: number;
+  };
+}
+
 export default function PublicGameDetailModal({
   game,
   canViewSessions,
@@ -74,14 +83,23 @@ export default function PublicGameDetailModal({
   const achievementsQuery = useQuery({
     queryKey: ['public-game-achievements', game?.id],
     queryFn: async () =>
-      (await api.get<UserGameAchievement[]>(`/user-games/${game!.id}/achievements`)).data,
+      (
+        await api.get<AchievementsApiResponse | UserGameAchievement[]>(
+          `/user-games/${game!.id}/achievements`,
+        )
+      ).data,
     enabled: Boolean(game) && canViewAchievements && activeTab === 'achievements',
   });
 
   if (!game) return null;
 
   const cover = getBestGameCover(game);
-  const achievements = achievementsQuery.data ?? [];
+  const rawAch = achievementsQuery.data;
+  const achievements: UserGameAchievement[] = Array.isArray(rawAch)
+    ? rawAch
+    : Array.isArray(rawAch?.items)
+      ? rawAch.items
+      : [];
   const unlockedCount = achievements.filter((a) => a.is_unlocked).length;
   const achPercent = achievements.length > 0 ? Math.round((unlockedCount / achievements.length) * 100) : 0;
 

@@ -893,17 +893,33 @@
 }
 
 /* Common Games Comparison */
+.commonBoardTitle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
 .commonGameRow {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
   font-size: 0.72rem;
   color: var(--text-secondary);
   line-height: 1.35;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
-.commonGameRow strong {
+.commonGameUser {
   color: var(--text-primary);
+  font-weight: 600;
+}
+
+.commonGameRating {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  color: #fbbf24;
+  white-space: nowrap;
 }
 
 /* Public Library Tab */
@@ -916,13 +932,36 @@
 .publicLibraryFilters {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
+  align-items: flex-end;
   gap: var(--gap-sm);
+}
+
+.publicFilterFieldSearch {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 1 1 240px;
+  min-width: 0;
+}
+
+.publicFilterField {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 140px;
+}
+
+.publicFilterLabel {
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  color: var(--text-secondary);
+  text-transform: uppercase;
 }
 
 .publicSearchBox {
   position: relative;
-  flex: 1 1 240px;
+  width: 100%;
   display: flex;
   align-items: center;
 }

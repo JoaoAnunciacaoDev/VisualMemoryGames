@@ -18,6 +18,7 @@ from app.models.tierlist import TierList
 from app.models.user import User
 from app.models.user_game import UserGame
 from app.schemas.user import (
+    CommonGameItem,
     DashboardGame,
     DashboardResponse,
     FeedbackCreate,
@@ -512,12 +513,59 @@ def get_user_dashboard(user_id: str, db: Session, target_user: User, current_use
     following_count = db.query(Follow).filter(Follow.follower_id == target_user.id).count()
 
     is_following_val = False
-    if current_user and current_user.id != target_user.id:
+    common_games_list: list[CommonGameItem] = []
+    if current_user and str(current_user.id) != str(target_user.id):
         is_following_val = (
             db.query(Follow)
             .filter(Follow.follower_id == current_user.id, Follow.following_id == target_user.id)
             .first()
             is not None
+        )
+
+        target_by_game_id = {str(ug.game_id): ug for ug in user_games if ug.game_id}
+        target_game_ids = list(target_by_game_id.keys())
+        my_matches: list[UserGame] = []
+        for idx in range(0, len(target_game_ids), 500):
+            chunk = target_game_ids[idx : idx + 500]
+            my_matches.extend(
+                db.query(UserGame)
+                .filter(
+                    UserGame.user_id == current_user.id,
+                    UserGame.game_id.in_(chunk),
+                )
+                .all()
+            )
+
+        for my_ug in my_matches:
+            target_ug = target_by_game_id.get(str(my_ug.game_id))
+            if not target_ug or not target_ug.game:
+                continue
+            cover = (
+                target_ug.custom_cover_url
+                or my_ug.custom_cover_url
+                or target_ug.game.cover_url
+            )
+            common_games_list.append(
+                CommonGameItem(
+                    game_id=str(my_ug.game_id),
+                    title=target_ug.game.title,
+                    cover_url=cover,
+                    target_status=target_ug.status,
+                    target_rating=target_ug.rating,
+                    target_hours=float(target_ug.hours_played or 0.0),
+                    my_status=my_ug.status,
+                    my_rating=my_ug.rating,
+                    my_hours=float(my_ug.hours_played or 0.0),
+                )
+            )
+
+        common_games_list.sort(
+            key=lambda item: (
+                (item.target_rating or 0.0) + (item.my_rating or 0.0),
+                item.target_hours + item.my_hours,
+                item.title.casefold(),
+            ),
+            reverse=True,
         )
 
     return DashboardResponse(
@@ -539,6 +587,10 @@ def get_user_dashboard(user_id: str, db: Session, target_user: User, current_use
         yearly_platinums=yearly_platinums_list,
         favorite_games=favorite_games_list,
         is_following=is_following_val,
+        sessions_public=bool(target_user.sessions_public),
+        achievements_public=bool(target_user.achievements_public),
+        common_games_count=len(common_games_list),
+        common_games=common_games_list,
     )
 
 

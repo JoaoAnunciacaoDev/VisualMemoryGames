@@ -194,14 +194,6 @@ def get_admin_user_overview(
         .scalar()
         or 0
     )
-    library_games = (
-        db.query(UserGame)
-        .options(joinedload(UserGame.game))
-        .filter(UserGame.user_id == user.id)
-        .order_by(UserGame.id.asc())
-        .limit(100)
-        .all()
-    )
     sessions_count = (
         db.query(func.count(UserGameSession.id))
         .join(UserGame, UserGame.id == UserGameSession.user_game_id)
@@ -251,15 +243,5 @@ def get_admin_user_overview(
                 "updated_at": board.updated_at.isoformat() if board.updated_at else None,
             }
             for board, ug in boards
-        ],
-        "games": [
-            {
-                "id": str(ug.id),
-                "title": ug.game.title if ug.game else "Jogo",
-                "status": ug.status,
-                "rating": ug.rating,
-                "hours_played": ug.hours_played,
-            }
-            for ug in library_games
         ],
     }

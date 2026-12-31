@@ -17,6 +17,18 @@ export interface YearlyGames {
   games: DashboardGame[];
 }
 
+export interface CommonGameItem {
+  game_id: string;
+  title: string;
+  cover_url: string | null;
+  target_status: string;
+  target_rating: number | null;
+  target_hours: number;
+  my_status: string;
+  my_rating: number | null;
+  my_hours: number;
+}
+
 export interface DashboardData {
   username: string;
   created_at: string | null;
@@ -36,6 +48,10 @@ export interface DashboardData {
   yearly_platinums: YearlyGames[];
   favorite_games: DashboardGame[];
   is_following?: boolean;
+  sessions_public?: boolean;
+  achievements_public?: boolean;
+  common_games_count?: number;
+  common_games?: CommonGameItem[];
 }
 
 export interface UserPublicProfile {

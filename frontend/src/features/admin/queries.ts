@@ -35,13 +35,6 @@ export interface AdminUserOverview {
     images_total_bytes: number;
     updated_at: string | null;
   }>;
-  games: Array<{
-    id: string;
-    title: string;
-    status: string;
-    rating: number | null;
-    hours_played: number | null;
-  }>;
 }
 
 export const adminKeys = {

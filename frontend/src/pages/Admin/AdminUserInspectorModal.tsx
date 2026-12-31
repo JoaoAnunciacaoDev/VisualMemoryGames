@@ -1,8 +1,9 @@
 import { useQuery } from '@tanstack/react-query';
-import { ExternalLink, Lock, Globe } from 'lucide-react';
+import { ExternalLink, Globe, Library, Lock } from 'lucide-react';
 import { Loader, Modal } from '@/components/Shared';
 import { adminUserOverviewQuery } from '@/features/admin/queries';
 import { formatBytes } from '@/features/boards/imageCompression';
+import { useI18n } from '@/i18n/useI18n';
 import type { User } from '@/types';
 import styles from './Admin.module.css';
 
@@ -12,6 +13,7 @@ interface Props {
 }
 
 export default function AdminUserInspectorModal({ user, onClose }: Props) {
+  const { tr } = useI18n();
   const overviewQuery = useQuery(adminUserOverviewQuery(user?.id ?? null));
 
   if (!user) return null;
@@ -23,36 +25,63 @@ export default function AdminUserInspectorModal({ user, onClose }: Props) {
       <div className={styles.inspectorContainer}>
         <div className={styles.inspectorHeader}>
           <div>
-            <h3 className={styles.inspectorTitle}>Inspecionar: {user.username}</h3>
+            <h3 className={styles.inspectorTitle}>
+              {tr('Inspecionar:', 'Inspect:')} {user.username}
+            </h3>
             <p className={styles.inspectorSubtitle}>{user.email}</p>
           </div>
-          <a
-            href={`/profile/${user.id}`}
-            target="_blank"
-            rel="noopener noreferrer"
-            className={styles.inspectorLinkBtn}
-          >
-            <ExternalLink aria-hidden="true" size={14} />
-            Abrir Perfil
-          </a>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
+            <a
+              href={`/profile/${user.id}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={styles.inspectorLinkBtn}
+            >
+              <ExternalLink aria-hidden="true" size={14} />
+              {tr('Abrir Perfil', 'Open Profile')}
+            </a>
+            <a
+              href={`/profile/${user.id}?tab=library`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={styles.inspectorLinkBtn}
+            >
+              <Library aria-hidden="true" size={14} />
+              {tr('Abrir Biblioteca', 'Open Library')}
+            </a>
+          </div>
         </div>
 
         {overviewQuery.isPending ? (
-          <Loader message="Carregando conteúdos do usuário..." />
+          <Loader message={tr('Carregando conteúdos do usuário...', 'Loading user content...')} />
         ) : overviewQuery.isError || !overview ? (
-          <p className={styles.emptyText}>Não foi possível carregar os dados deste usuário.</p>
+          <p className={styles.emptyText}>
+            {tr('Não foi possível carregar os dados deste usuário.', 'Could not load user data.')}
+          </p>
         ) : (
           <div className={`${styles.inspectorBody} scrollbar-visualmemory`}>
             <div className={styles.inspectorBadges}>
               <span className={styles.badge}>
                 {overview.user.is_public ? <Globe size={12} /> : <Lock size={12} />}
-                {' '}Perfil {overview.user.is_public ? 'Público' : 'Privado'}
+                {' '}
+                {tr('Perfil', 'Profile')}{' '}
+                {overview.user.is_public ? tr('Público', 'Public') : tr('Privado', 'Private')}
               </span>
               <span className={styles.badge}>
-                Sessões: {overview.user.sessions_public ? 'Públicas' : 'Privadas'} ({overview.counts.sessions})
+                {tr('Biblioteca:', 'Library:')} {overview.counts.games}{' '}
+                {overview.counts.games === 1 ? tr('jogo', 'game') : tr('jogos', 'games')}
               </span>
               <span className={styles.badge}>
-                Conquistas: {overview.user.achievements_public ? 'Públicas' : 'Privadas'} ({overview.counts.achievements})
+                {tr('Sessões:', 'Sessions:')}{' '}
+                {overview.user.sessions_public ? tr('Públicas', 'Public') : tr('Privadas', 'Private')}{' '}
+                ({overview.counts.sessions})
+              </span>
+              <span className={styles.badge}>
+                {tr('Conquistas:', 'Achievements:')}{' '}
+                {overview.user.achievements_public
+                  ? tr('Públicas', 'Public')
+                  : tr('Privadas', 'Private')}{' '}
+                ({overview.counts.achievements})
               </span>
             </div>
 
@@ -61,7 +90,9 @@ export default function AdminUserInspectorModal({ user, onClose }: Props) {
                 Tier Lists ({overview.tierlists.length})
               </h4>
               {overview.tierlists.length === 0 ? (
-                <p className={styles.inspectorEmpty}>Nenhuma tier list criada.</p>
+                <p className={styles.inspectorEmpty}>
+                  {tr('Nenhuma tier list criada.', 'No tier lists created.')}
+                </p>
               ) : (
                 <ul className={styles.inspectorList}>
                   {overview.tierlists.map((tl) => (
@@ -69,7 +100,7 @@ export default function AdminUserInspectorModal({ user, onClose }: Props) {
                       <span>
                         {tl.title}{' '}
                         <em className={styles.inspectorMeta}>
-                          ({tl.is_public ? 'Pública' : 'Privada'})
+                          ({tl.is_public ? tr('Pública', 'Public') : tr('Privada', 'Private')})
                         </em>
                       </span>
                       <a
@@ -78,7 +109,7 @@ export default function AdminUserInspectorModal({ user, onClose }: Props) {
                         rel="noopener noreferrer"
                         className={styles.inspectorSmallLink}
                       >
-                        Abrir <ExternalLink aria-hidden="true" size={12} />
+                        {tr('Abrir', 'Open')} <ExternalLink aria-hidden="true" size={12} />
                       </a>
                     </li>
                   ))}
@@ -88,10 +119,12 @@ export default function AdminUserInspectorModal({ user, onClose }: Props) {
 
             <section className={styles.inspectorSection}>
               <h4 className={styles.inspectorSectionTitle}>
-                Lousas Digitais ({overview.boards.length})
+                {tr('Lousas Digitais', 'Digital Whiteboards')} ({overview.boards.length})
               </h4>
               {overview.boards.length === 0 ? (
-                <p className={styles.inspectorEmpty}>Nenhuma lousa digital criada.</p>
+                <p className={styles.inspectorEmpty}>
+                  {tr('Nenhuma lousa digital criada.', 'No digital whiteboards created.')}
+                </p>
               ) : (
                 <ul className={styles.inspectorList}>
                   {overview.boards.map((board) => (
@@ -108,30 +141,9 @@ export default function AdminUserInspectorModal({ user, onClose }: Props) {
                         rel="noopener noreferrer"
                         className={styles.inspectorSmallLink}
                       >
-                        Abrir Lousa <ExternalLink aria-hidden="true" size={12} />
+                        {tr('Abrir Lousa', 'Open Board')}{' '}
+                        <ExternalLink aria-hidden="true" size={12} />
                       </a>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </section>
-
-            <section className={styles.inspectorSection}>
-              <h4 className={styles.inspectorSectionTitle}>
-                Biblioteca ({overview.games.length} jogos carregados)
-              </h4>
-              {overview.games.length === 0 ? (
-                <p className={styles.inspectorEmpty}>Nenhum jogo na biblioteca.</p>
-              ) : (
-                <ul className={styles.inspectorList}>
-                  {overview.games.slice(0, 30).map((game) => (
-                    <li key={game.id} className={styles.inspectorListItem}>
-                      <span>{game.title}</span>
-                      <span className={styles.inspectorMeta}>
-                        {game.status}
-                        {game.hours_played ? ` • ${game.hours_played}h` : ''}
-                        {game.rating !== null ? ` • ★ ${game.rating}` : ''}
-                      </span>
                     </li>
                   ))}
                 </ul>

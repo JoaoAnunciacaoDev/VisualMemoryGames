@@ -137,6 +137,18 @@ class YearlyGames(BaseModel):
     games: List[DashboardGame]
 
 
+class CommonGameItem(BaseModel):
+    game_id: str
+    title: str
+    cover_url: Optional[str] = None
+    target_status: str
+    target_rating: Optional[float] = None
+    target_hours: float = 0.0
+    my_status: str
+    my_rating: Optional[float] = None
+    my_hours: float = 0.0
+
+
 class DashboardResponse(BaseModel):
     username: str
     created_at: Optional[datetime] = None
@@ -156,6 +168,10 @@ class DashboardResponse(BaseModel):
     yearly_platinums: List[YearlyGames] = Field(default_factory=list)
     favorite_games: List[DashboardGame] = Field(default_factory=list)
     is_following: bool = False
+    sessions_public: bool = False
+    achievements_public: bool = False
+    common_games_count: int = 0
+    common_games: List[CommonGameItem] = Field(default_factory=list)
 
 
 class FeedbackCreate(BaseModel):

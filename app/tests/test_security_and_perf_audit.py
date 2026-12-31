@@ -127,6 +127,7 @@ def test_admin_hard_delete_cleans_storage_and_overview_counts_all_games(
     overview = client.get(f"/admin/users/{victim.id}/overview", headers=auth_headers)
     assert overview.status_code == 200
     assert overview.json()["counts"]["games"] == 1
+    assert "games" not in overview.json()
 
     with patch("app.services.library_service.delete_stored_file") as mock_del:
         del_resp = client.delete(f"/admin/users/{victim.id}", headers=auth_headers)
@@ -202,3 +203,61 @@ def test_weekly_releases_prefers_igdb_with_rawg_fallback(client, auth_headers):
         r2 = client.get("/social/releases/weekly", headers=auth_headers)
         assert r2.status_code == 200
         assert r2.json()[0]["title"] == "RAWG Release"
+
+
+def test_public_profile_dashboard_returns_common_games(
+    client, auth_headers, second_user_headers, db_session
+):
+    tester = db_session.query(User).filter(User.username == "tester").one()
+    other = db_session.query(User).filter(User.username == "invasor").one()
+    other.is_public = True
+    other.sessions_public = True
+    other.achievements_public = False
+
+    shared_game = Game(title="Chrono Trigger", platforms=["PC"])
+    other_only = Game(title="Only Other Game", platforms=["PC"])
+    db_session.add_all([shared_game, other_only])
+    db_session.flush()
+
+    db_session.add_all(
+        [
+            UserGame(
+                user_id=tester.id,
+                game_id=shared_game.id,
+                status="Platinado",
+                rating=10.0,
+                hours_played=45.0,
+            ),
+            UserGame(
+                user_id=other.id,
+                game_id=shared_game.id,
+                status="Jogando",
+                rating=9.0,
+                hours_played=12.0,
+            ),
+            UserGame(
+                user_id=other.id,
+                game_id=other_only.id,
+                status="Na biblioteca",
+                hours_played=0.0,
+            ),
+        ]
+    )
+    db_session.commit()
+
+    resp = client.get(f"/users/{other.username}/dashboard", headers=auth_headers)
+    assert resp.status_code == 200
+    data = resp.json()
+    assert data["common_games_count"] == 1
+    assert len(data["common_games"]) == 1
+    common = data["common_games"][0]
+    assert common["title"] == "Chrono Trigger"
+    assert common["target_status"] == "Jogando"
+    assert common["my_status"] == "Platinado"
+    assert data["sessions_public"] is True
+    assert data["achievements_public"] is False
+
+    own_resp = client.get("/users/me/dashboard", headers=auth_headers)
+    assert own_resp.status_code == 200
+    assert own_resp.json()["common_games_count"] == 0
+    assert own_resp.json()["common_games"] == []

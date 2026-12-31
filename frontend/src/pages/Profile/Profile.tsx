@@ -1,26 +1,30 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useParams } from '@tanstack/react-router';
-import { LockKeyhole } from 'lucide-react';
+import { useParams, useSearch } from '@tanstack/react-router';
+import { LayoutGrid, Library, LockKeyhole } from 'lucide-react';
 import { Loader } from '@/components/Shared';
 import { profileDashboardQuery, profileGamesQuery, profileKeys, toggleProfileFollow } from '@/features/profile/queries';
 import { useAuth } from '@/hooks/useAuth';
 import { useToast } from '@/hooks/useToast';
 import { useLibrary } from '@/hooks/useLibrary';
 import { useI18n } from '@/i18n/useI18n';
+import CommonGamesBoard from './CommonGamesBoard';
 import FollowListModal from './FollowListModal';
 import { PeriodGameBoard, SimpleGameBoard } from './ProfileGameBoards';
 import ProfileGenresModal from './ProfileGenresModal';
 import ProfileHeader from './ProfileHeader';
+import ProfileLibraryTab from './ProfileLibraryTab';
 import ProfileOverview from './ProfileOverview';
 import { filterYearlyGames } from './profileUtils';
 import styles from './Profile.module.css';
 
 type FollowListType = 'followers' | 'following';
+type ProfileTab = 'overview' | 'library';
 
 export default function Profile() {
   const { tr } = useI18n();
   const { userId } = useParams({ strict: false });
+  const searchParams = useSearch({ strict: false }) as { tab?: string };
   const { user: currentUser } = useAuth();
   const { showToast } = useToast();
   const queryClient = useQueryClient();
@@ -32,10 +36,20 @@ export default function Profile() {
     || userId.toLowerCase() === currentUser.username.toLowerCase()
   );
 
+  const initialTab: ProfileTab =
+    !isOwnProfile && searchParams?.tab === 'library' ? 'library' : 'overview';
+  const [activeTab, setActiveTab] = useState<ProfileTab>(initialTab);
+
   const currentYear = new Date().getFullYear();
   const [boardPeriod, setBoardPeriod] = useState({ year: currentYear, month: 'all' });
   const [platinumPeriod, setPlatinumPeriod] = useState({ year: currentYear, month: 'all' });
-  const [collapsed, setCollapsed] = useState({ playing: false, completed: false, platinum: false, favorites: false });
+  const [collapsed, setCollapsed] = useState({
+    common: false,
+    playing: false,
+    completed: false,
+    platinum: false,
+    favorites: false,
+  });
   const [showGenresModal, setShowGenresModal] = useState(false);
   const [selectedGenre, setSelectedGenre] = useState<string | null>(null);
   const [followModal, setFollowModal] = useState<FollowListType | null>(null);
@@ -45,7 +59,7 @@ export default function Profile() {
   const ownLibrary = useLibrary(currentUser?.id ?? '', showGenresModal && isOwnProfile);
   const publicGamesQuery = useQuery({
     ...profileGamesQuery(userId),
-    enabled: showGenresModal && !isOwnProfile,
+    enabled: !isOwnProfile && (showGenresModal || activeTab === 'library'),
   });
   const followMutation = useMutation({
     mutationFn: toggleProfileFollow,
@@ -92,6 +106,7 @@ export default function Profile() {
 
   const boardGames = filterYearlyGames(data.yearly_games, boardPeriod.year, boardPeriod.month);
   const platinumGames = filterYearlyGames(data.yearly_platinums, platinumPeriod.year, platinumPeriod.month);
+  const currentTab: ProfileTab = isOwnProfile ? 'overview' : activeTab;
 
   return (
     <div className={styles.container}>
@@ -104,25 +119,74 @@ export default function Profile() {
         onOpenFollowing={() => setFollowModal('following')}
       />
       {followModal && <FollowListModal userId={userId || 'me'} type={followModal} onClose={() => setFollowModal(null)} />}
-      <ProfileOverview data={data} onOpenGenres={() => setShowGenresModal(true)} />
-      <SimpleGameBoard title={tr('Jogos em Andamento (Jogando)', 'Currently Playing')} games={data.playing_games ?? []} emptyMessage={tr('Nenhum jogo em andamento no momento.', 'No games currently being played.')} collapsed={collapsed.playing} onToggle={() => toggleBoard('playing')} />
-      <PeriodGameBoard
-        title={tr('Painel de Conclusões (Zerados)', 'Completed Games Board')} games={boardGames} groups={data.yearly_games}
-        selectedYear={boardPeriod.year} selectedMonth={boardPeriod.month}
-        itemLabel={[tr('jogo concluído', 'completed game'), tr('jogos concluídos', 'completed games')]} emptyMessage={tr('Nenhum jogo concluído neste período.', 'No games completed in this period.')}
-        collapsed={collapsed.completed} onToggle={() => toggleBoard('completed')}
-        onYearChange={(year) => setBoardPeriod({ year, month: 'all' })}
-        onMonthChange={(month) => setBoardPeriod((period) => ({ ...period, month }))}
-      />
-      <PeriodGameBoard
-        title={tr('Painel de Conclusões Puras (Platinados)', 'Platinized Games Board')} games={platinumGames} groups={data.yearly_platinums}
-        selectedYear={platinumPeriod.year} selectedMonth={platinumPeriod.month}
-        itemLabel={[tr('jogo platinado', 'platinized game'), tr('jogos platinados', 'platinized games')]} emptyMessage={tr('Nenhum jogo platinado neste período.', 'No games platinized in this period.')}
-        collapsed={collapsed.platinum} onToggle={() => toggleBoard('platinum')}
-        onYearChange={(year) => setPlatinumPeriod({ year, month: 'all' })}
-        onMonthChange={(month) => setPlatinumPeriod((period) => ({ ...period, month }))}
-      />
-      <SimpleGameBoard title={tr('Jogos Favoritos', 'Favorite Games')} games={data.favorite_games ?? []} emptyMessage={tr('Nenhum jogo favoritado.', 'No favorite games yet.')} collapsed={collapsed.favorites} onToggle={() => toggleBoard('favorites')} />
+
+      {!isOwnProfile && (
+        <div className={styles.profileTabsBar} role="tablist" aria-label={tr('Seções do perfil', 'Profile sections')}>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={currentTab === 'overview'}
+            className={`${styles.profileTabBtn} ${currentTab === 'overview' ? styles.profileTabBtnActive : ''}`}
+            onClick={() => setActiveTab('overview')}
+          >
+            <LayoutGrid aria-hidden="true" size={16} />
+            <span>{tr('Visão Geral', 'Overview')}</span>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={currentTab === 'library'}
+            className={`${styles.profileTabBtn} ${currentTab === 'library' ? styles.profileTabBtnActive : ''}`}
+            onClick={() => setActiveTab('library')}
+          >
+            <Library aria-hidden="true" size={16} />
+            <span>
+              {tr('Biblioteca', 'Library')} ({data.games_count})
+            </span>
+          </button>
+        </div>
+      )}
+
+      {currentTab === 'overview' ? (
+        <>
+          <ProfileOverview data={data} onOpenGenres={() => setShowGenresModal(true)} />
+          {!isOwnProfile && (
+            <CommonGamesBoard
+              targetUsername={data.username}
+              games={data.common_games ?? []}
+              collapsed={collapsed.common}
+              onToggle={() => toggleBoard('common')}
+            />
+          )}
+          <SimpleGameBoard title={tr('Jogos em Andamento (Jogando)', 'Currently Playing')} games={data.playing_games ?? []} emptyMessage={tr('Nenhum jogo em andamento no momento.', 'No games currently being played.')} collapsed={collapsed.playing} onToggle={() => toggleBoard('playing')} />
+          <PeriodGameBoard
+            title={tr('Painel de Conclusões (Zerados)', 'Completed Games Board')} games={boardGames} groups={data.yearly_games}
+            selectedYear={boardPeriod.year} selectedMonth={boardPeriod.month}
+            itemLabel={[tr('jogo concluído', 'completed game'), tr('jogos concluídos', 'completed games')]} emptyMessage={tr('Nenhum jogo concluído neste período.', 'No games completed in this period.')}
+            collapsed={collapsed.completed} onToggle={() => toggleBoard('completed')}
+            onYearChange={(year) => setBoardPeriod({ year, month: 'all' })}
+            onMonthChange={(month) => setBoardPeriod((period) => ({ ...period, month }))}
+          />
+          <PeriodGameBoard
+            title={tr('Painel de Conclusões Puras (Platinados)', 'Platinized Games Board')} games={platinumGames} groups={data.yearly_platinums}
+            selectedYear={platinumPeriod.year} selectedMonth={platinumPeriod.month}
+            itemLabel={[tr('jogo platinado', 'platinized game'), tr('jogos platinados', 'platinized games')]} emptyMessage={tr('Nenhum jogo platinado neste período.', 'No games platinized in this period.')}
+            collapsed={collapsed.platinum} onToggle={() => toggleBoard('platinum')}
+            onYearChange={(year) => setPlatinumPeriod({ year, month: 'all' })}
+            onMonthChange={(month) => setPlatinumPeriod((period) => ({ ...period, month }))}
+          />
+          <SimpleGameBoard title={tr('Jogos Favoritos', 'Favorite Games')} games={data.favorite_games ?? []} emptyMessage={tr('Nenhum jogo favoritado.', 'No favorite games yet.')} collapsed={collapsed.favorites} onToggle={() => toggleBoard('favorites')} />
+        </>
+      ) : (
+        <ProfileLibraryTab
+          username={data.username}
+          games={publicGamesQuery.data ?? []}
+          loading={publicGamesQuery.isPending}
+          canViewSessions={Boolean(data.sessions_public || currentUser?.is_admin)}
+          canViewAchievements={Boolean(data.achievements_public || currentUser?.is_admin)}
+        />
+      )}
+
       {showGenresModal && (
         <ProfileGenresModal
           gameCount={data.games_count} distribution={data.genre_distribution} selectedGenre={selectedGenre}

@@ -850,3 +850,333 @@
   font-size: var(--font-size-md);
 }
 
+/* Profile Tabs (Overview / Library) */
+.profileTabsBar {
+  display: flex;
+  align-items: center;
+  gap: var(--gap-sm);
+  margin-bottom: var(--gap-lg);
+  border-bottom: 1px solid var(--border-color);
+  padding-bottom: 2px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.profileTabsBar::-webkit-scrollbar {
+  display: none;
+}
+
+.profileTabBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 18px;
+  background: none;
+  border: none;
+  border-bottom: 2px solid transparent;
+  color: var(--text-secondary);
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: color var(--transition-fast), border-color var(--transition-fast);
+}
+
+.profileTabBtn:hover {
+  color: var(--text-primary);
+}
+
+.profileTabBtnActive {
+  color: var(--text-primary);
+  border-bottom-color: var(--primary);
+}
+
+/* Common Games Comparison */
+.commonGameRow {
+  font-size: 0.72rem;
+  color: var(--text-secondary);
+  line-height: 1.35;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.commonGameRow strong {
+  color: var(--text-primary);
+}
+
+/* Public Library Tab */
+.publicLibrarySection {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-md);
+}
+
+.publicLibraryFilters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--gap-sm);
+}
+
+.publicSearchBox {
+  position: relative;
+  flex: 1 1 240px;
+  display: flex;
+  align-items: center;
+}
+
+.publicSearchIcon {
+  position: absolute;
+  left: 12px;
+  color: var(--text-secondary);
+  pointer-events: none;
+}
+
+.publicSearchInput {
+  width: 100%;
+  padding-left: 36px !important;
+}
+
+.publicLibraryCount {
+  margin: 0;
+  font-size: var(--font-size-xs);
+  color: var(--text-secondary);
+}
+
+.publicLibraryGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+  gap: var(--gap-md);
+}
+
+/* Public Game Detail Modal (Read-only) */
+.publicModalContainer {
+  display: flex;
+  flex-direction: column;
+  max-height: 84vh;
+}
+
+.publicModalHeader {
+  display: flex;
+  align-items: center;
+  gap: var(--gap-md);
+  padding: var(--gap-md) var(--gap-lg);
+  padding-right: 48px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  background: rgba(0, 0, 0, 0.14);
+}
+
+.publicModalCover,
+.publicModalCoverFallback {
+  width: 64px;
+  height: 86px;
+  border-radius: 6px;
+  flex-shrink: 0;
+  object-fit: cover;
+}
+
+.publicModalCoverFallback {
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--text-secondary);
+  font-size: 0.7rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+
+.publicModalTitleArea {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.publicModalTitle {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  word-break: break-word;
+}
+
+.publicModalYear {
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+}
+
+.publicModalBadges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.publicBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.publicModalTabs {
+  display: flex;
+  gap: 4px;
+  padding: 6px var(--gap-md) 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  overflow-x: auto;
+  scrollbar-width: none;
+  flex-shrink: 0;
+}
+
+.publicModalTabs::-webkit-scrollbar {
+  display: none;
+}
+
+.publicModalTabBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 12px;
+  background: none;
+  border: none;
+  border-bottom: 2px solid transparent;
+  color: var(--text-secondary);
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.publicModalTabActive {
+  color: var(--text-primary);
+  border-bottom-color: var(--primary);
+}
+
+.publicModalBody {
+  padding: var(--gap-md) var(--gap-lg);
+  overflow-y: auto;
+  flex: 1;
+}
+
+.publicDetailsGrid {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.publicDetailRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--font-size-sm);
+  color: var(--text-secondary);
+}
+
+.publicDetailRow strong {
+  color: var(--text-primary);
+}
+
+.publicList {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.publicListCard {
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.publicListCardHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.82rem;
+}
+
+.publicListDate {
+  color: var(--text-secondary);
+  font-size: 0.75rem;
+}
+
+.publicAchSummary {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 4px;
+  font-size: 0.85rem;
+}
+
+.publicAchItem {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.02);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+}
+
+.publicAchUnlocked {
+  border-color: rgba(34, 197, 94, 0.35);
+  background: rgba(34, 197, 94, 0.05);
+}
+
+.publicAchCheck {
+  width: 18px;
+  height: 18px;
+  border-radius: 4px;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  margin-top: 2px;
+  color: #22c55e;
+}
+
+.publicAchInfo {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  font-size: 0.82rem;
+}
+
+.publicAchInfo p {
+  margin: 0;
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+}
+
+@media (max-width: 600px) {
+  .publicLibraryGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--gap-sm);
+  }
+
+  .publicModalHeader {
+    padding: var(--gap-sm) var(--gap-md);
+    padding-right: 40px;
+  }
+
+  .publicModalBody {
+    padding: var(--gap-md);
+  }
+}
+

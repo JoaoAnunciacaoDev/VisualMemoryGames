@@ -231,6 +231,9 @@
     align-items: center;
     padding: var(--gap-sm) var(--gap-md);
     gap: var(--gap-sm);
+    background-color: rgba(32, 24, 38, 0.96);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
   }
 
   .logo {

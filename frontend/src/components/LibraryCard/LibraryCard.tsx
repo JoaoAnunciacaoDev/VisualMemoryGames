@@ -1,4 +1,4 @@
-import { createElement, type KeyboardEvent } from 'react';
+import { createElement, memo, type KeyboardEvent } from 'react';
 import {
   CheckCircle2,
   Disc3,
@@ -68,7 +68,7 @@ const STORE_ICONS: Record<string, IconType | LucideIcon> = {
 const getStoreIcon = (storeKey: string): IconType | LucideIcon =>
   STORE_ICONS[normalizeStoreKey(storeKey)] ?? ShoppingCart;
 
-export default function LibraryCard({
+const LibraryCard = memo(function LibraryCard({
   title,
   coverUrl,
   status,
@@ -101,7 +101,13 @@ export default function LibraryCard({
     >
       <div className={styles.imageWrapper}>
         {coverUrl ? (
-          <img src={coverUrl} alt={title} className={styles.cover} />
+          <img
+            src={coverUrl}
+            alt={title}
+            className={styles.cover}
+            loading="lazy"
+            decoding="async"
+          />
         ) : (
           <div className={styles.coverFallback}>{tr('Sem Imagem', 'No Image')}</div>
         )}
@@ -135,4 +141,6 @@ export default function LibraryCard({
       </div>
     </Card>
   );
-}
+});
+
+export default LibraryCard;

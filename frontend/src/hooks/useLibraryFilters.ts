@@ -1,4 +1,4 @@
-import { useState, useMemo, useCallback } from 'react';
+import { useState, useMemo, useCallback, useDeferredValue } from 'react';
 import { LibraryGame } from '@/types';
 import { isStoreMatch } from '@/types/enums';
 import type { LibraryFilterState } from '@/pages/Library/Library.types';
@@ -28,6 +28,7 @@ export function useLibraryFilters(
     search, statusFilter, storeFilter, originFilter, sortBy, sortOrder,
     yearField, yearValue, hoursOperator, hoursValue, hoursValueMax,
   } = filters;
+  const deferredSearch = useDeferredValue(search);
 
   const setFilter = useCallback(<K extends keyof LibraryFilterState>(
     key: K,
@@ -59,13 +60,13 @@ export function useLibraryFilters(
     }
 
     // Pesquisa por título (com normalização de acentos/diacríticos)
-    if (search.trim()) {
+    if (deferredSearch.trim()) {
       const normalize = (str: string) =>
         str
           .normalize('NFD')
           .replace(/[\u0300-\u036f]/g, '')
           .toLowerCase();
-      const query = normalize(search);
+      const query = normalize(deferredSearch);
       result = result.filter((g) => normalize(g.title).includes(query));
     }
 
@@ -126,7 +127,7 @@ export function useLibraryFilters(
     return result;
   }, [
     games,
-    search,
+    deferredSearch,
     statusFilter,
     storeFilter,
     originFilter,
